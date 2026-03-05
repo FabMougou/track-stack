@@ -1,0 +1,6 @@
+*.wav
+*.parquet
+*.mp3
+*.mp4
+archive
+.DS_Store
