@@ -36,13 +36,22 @@ FLAIRS = [
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX])
 
 app.layout = dbc.Container([
+  # Loading spinner
+  dcc.Loading(
+      id="loading",
+      type="circle",
+      fullscreen=True,
+      overlay_style={"visibility":"visible", "filter": "blur(2px)"},
+      children=html.Div(id="loading-output")
+  ),
+  
   dbc.Row([
     dbc.Col([
       dbc.Row([
         html.Span("Track Stack", className="h1 text-light text-left my-4"),
         html.Span("Strudel Code", className="h5 text-light"),
         dcc.Textarea(
-          value="Stack{ test }",
+          placeholder="Stack is empty",
           readOnly=True,
           id="strudel-code",
           className="mb-4"
@@ -180,6 +189,7 @@ def append_log(logs, log):
 @app.callback(
   Output("midi-store", "data"),
   Output("logs", "value", allow_duplicate=True),
+  Output("loading-output", "children", allow_duplicate=True),
   Input("upload-dataset-btn", "n_clicks"),
   State("dataset-path", "value"),
   State("num-files", "value"),
@@ -190,7 +200,7 @@ def upload_midi_files(upload_clicks, path, num_files, logs):
   
   if not path:
     log = format_log("No dataset path provided", type="error")
-    return [], append_log(logs, log)
+    return [], append_log(logs, log), ""
   
   path = Path(path)
   midi_files = []
@@ -203,7 +213,7 @@ def upload_midi_files(upload_clicks, path, num_files, logs):
     
   log = format_log(f"Uploaded {len(midi_files)} MIDI files", type="info")
     
-  return [str(f) for f in midi_files], append_log(logs, log)
+  return [str(f) for f in midi_files], append_log(logs, log), ""
   
   
 def _get_sequences(midi_files, part):
@@ -218,11 +228,12 @@ def _get_sequences(midi_files, part):
     except Exception:
         errors += 1
   
-  return sequences, errors
+  return sequences, errors, ""
 
 @app.callback(
   Output("model-store", "data"),
   Output("logs", "value", allow_duplicate=True),
+  Output("loading-output", "children", allow_duplicate=True),
   Input("train-btn", "n_clicks"),
   State("part", "value"),
   State("order", "value"),
@@ -233,7 +244,7 @@ def _get_sequences(midi_files, part):
 def train_model(train_clicks, part, order, midi_files, logs):
   if not midi_files:
     log = format_log(f"No MIDI files loaded", type="error")
-    return None, append_log(logs, log)
+    return None, append_log(logs, log), ""
   
   triggered = ctx.triggered_id
   
@@ -244,18 +255,19 @@ def train_model(train_clicks, part, order, midi_files, logs):
     
     if not sequences:
       log = format_log(f"No sequences found for {part} part", type="error")
-      return None, append_log(logs, log)
+      return None, append_log(logs, log), ""
     
     model = MarkovModel(order=int(order), part=part)
     model.train(sequences)
 
     log = format_log(f"Trained model with {len(sequences)} sequences", type="info")
-  return model.to_dict(), append_log(logs, log)
+  return model.to_dict(), append_log(logs, log), ""
 
 
 @app.callback(
   Output("stack-store", "data"),
   Output("logs", "value", allow_duplicate=True),
+  Output("loading-output", "children", allow_duplicate=True),
   Input("generate-btn", "n_clicks"),
   State("stack-store", "data"),
   State("model-store", "data"),
@@ -269,7 +281,7 @@ def train_model(train_clicks, part, order, midi_files, logs):
 def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max_length, flags, logs):
     if not model_data:
       log = format_log(f"No model trained", type="error")
-      return stack, append_log(log, logs)
+      return stack, append_log(log, logs), ""
     
     num_bars = int(num_bars)
     min_length = int(min_length)
@@ -286,14 +298,14 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
     
     if bars is None:
       log = format_log("Generation failed. Check order <= min_length", type="error")
-      return stack, append_log(log, logs)
+      return stack, append_log(log, logs), ""
     
     strudel_sequence = to_strudel(bars, maintain_tempo, overlay_bars, model.part)
     log = format_log(f"Generated track", type="info")
     
     stack += [strudel_sequence]
     
-    return stack, append_log(logs, log)
+    return stack, append_log(logs, log), ""
   
   
 @app.callback(
