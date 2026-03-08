@@ -24,6 +24,7 @@ midi_files = []
 if path.is_dir():
   midi_files.extend(path.rglob("*.mid"))
   midi_files = midi_files[:200]
+  print(len(midi_files))
 else:
   midi_files.append(path)
   
@@ -36,9 +37,12 @@ part_sequences = {
 
 for file in midi_files:
   for part in parts:
-    tracks = parse_midi(file, part=part)
-    flattened_track = [note for track in tracks for note in track]
-    part_sequences[part].append(flattened_track)
+    try:
+      tracks = parse_midi(file, part=part)
+      flattened_track = [note for track in tracks for note in track]
+      part_sequences[part].append(flattened_track)
+    except Exception as e:
+      continue
 
 print(f"=== Loaded sequences tracks from {path} ===")
 print(f"Drum: {len(part_sequences["drum"])}")
@@ -61,7 +65,6 @@ for part in parts:
   bars = model.generate(num_bars=args.num_bars, min_length=args.min_length, max_length=args.max_length)
   part_bars[part] = [f"[{" ".join(bar)}]" for bar in bars]
   
-  print(args.overlay_bars)
   if args.overlay_bars == True:
     print(f"{part}: {", ".join(part_bars[part])}")
   else:
@@ -85,3 +88,4 @@ for part in parts:
 
 
 # python main.py --path datasets/groove  --order 2 --num_bars 3 --min_length 2 --max_length 6 --parts drum piano --overlay_bars False
+# python main.py --path datasets/lmd_matched  --order 2 --num_bars 3 --min_length 2 --max_length 6 --parts drum piano --overlay_bars
