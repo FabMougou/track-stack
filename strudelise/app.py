@@ -2,216 +2,304 @@ import argparse
 from pathlib import Path
 from parse_midi import parse_midi
 from markov_model import MarkovModel
+from to_strudel import to_strudel
 
 import dash
 from dash import dcc, html, Input, Output, State, ctx
 import dash_bootstrap_components as dbc
 
-# --- Argument parsing (same as main2.py) ---
-p = argparse.ArgumentParser()
-p.add_argument("--path", required=True)
-p.add_argument("--num_files", type=int, default=200)
-args = p.parse_args()
 
-path = Path(args.path)
-midi_files = []
-if path.is_dir():
-    midi_files.extend(path.rglob("*.mid"))
-    midi_files.extend(path.rglob("*.midi"))
-    midi_files = midi_files[:args.num_files]
-else:
-    midi_files.append(path)
+# === Track settings checklist ===
+# [x] Dataset path
+# [x] Number of files used
 
-# --- Dash App ---
-app = dash.Dash(__name__, external_stylesheets=[dbc.themes.DARKLY])
+# [ ] Part
+# [ ] Order
+
+# [ ] Number of bars
+# [ ] Bar length range
+# [ ] Maintain tempo
+# [ ] Overlay bars
+# ===
+
+
+app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX])
 
 app.layout = dbc.Container([
-    html.H2("Strudelise", className="my-4 text-center"),
+  dbc.Row([
+    dbc.Col([
+      dbc.Row([
+        html.Span("Track Stack", className="h1 text-light text-left my-4"),
+        html.Span("Strudel Code", className="h5 text-light"),
+        dcc.Textarea(
+          value="Stack{ test }",
+          readOnly=True,
+          id="strudel-code",
+          className="mb-4"
+        )
+      ]),
+      
+      dbc.Row([
+        html.Span("Logs", className="h5 text-light"),
+        dcc.Textarea(
+          value="[i] Successfully Trained model",
+          readOnly=True,
+          id="logs",
+          className="mt-0"
+        )
+      ])
+    ], width=8, className="mx-5"),
+    
+    dbc.Col([
+      dbc.Card([
+        dbc.Row([
+          # Heading TRACK CONFIG
+          html.Span("------", className="h1 my-4"),
+          html.Span("Track Config", className="h5 text-light"),
+        ]),
+        dbc.Row([
+          # Configs
+          dbc.Label("Dataset path", className="dropdown-label text-light"),
+          dcc.Input(
+            id="dataset-path",
+            type="text",
+            placeholder="path/to/dataset",
+            className="dropdown mb-3"
+          ),
+          
+          dbc.Label("Number of files", className="dropdown-label text-light"),
+          dbc.Input(id="num-files", type="number",
+            value=10,
+            min=1, 
+            className="dropdown mb-3"
+          ),
+          
+          dbc.Button("Upload MIDI files", id="upload-dataset-btn", className="dropdown"),
+          
+          dbc.Label("Part", className="dropdown-label text-light"),
+          dbc.Select(
+            id="part",
+            options=[
+              {"label": "Piano", "value": "piano"},
+              {"label": "Bass", "value": "bass"},
+              {"label": "Drum", "value": "drum"}
+            ],
+            value="piano",
+            className="dropdown mb-3"
+          ),
+          
+          dbc.Label("Order", className="dropdown-label text-light"),
+          dbc.Input(id="order", type="number",
+            value=2,
+            min=1, max=25,
+            className="dropdown mb-3"
+          ),
+          
+          dbc.Button("Train Model", id="train-btn", className="dropdown"),
+          
+          
+          dbc.Label("Number of Bars"),
+          dbc.Input(id="num-bars", type="number",
+            value=4, 
+            min=1, max=32,
+            className="dropdown mb-3"
+          ),
 
-    dbc.Row([
-        # --- Controls ---
-        dbc.Col([
-            dbc.Card([
-                dbc.CardBody([
-                    html.H5("Track Settings", className="card-title mb-3"),
+          dbc.Label("Bar Length"),
+          dbc.Row([
+            dbc.Col([
+              dbc.Input(id="min-length", type="number",
+                  value=4,
+                  min=1, max=500,
+                  className="dropdown mb-3"
+              ),
+            ], width=5),
 
-                    dbc.Label("Part"),
-                    dbc.Select(
-                        id="part",
-                        options=[
-                            {"label": "Piano", "value": "piano"},
-                            {"label": "Bass", "value": "bass"},
-                            {"label": "Drum", "value": "drum"},
-                            {"label": "All", "value": "all"},
-                        ],
-                        value="piano",
-                        className="mb-3",
-                    ),
+            dbc.Col([
+              html.Span("to", className="dropdown-label text-light"),
+            ], width=1, className="d-flex align-items-center justify-content-center text-center"),
 
-                    dbc.Label("Markov Order"),
-                    dbc.Input(id="order", type="number", value=2, min=1, max=10, step=1, className="mb-3"),
+            dbc.Col([
+              dbc.Input(id="max-length", type="number",
+                  value=4,
+                  min=1, max=500,
+                  className="dropdown mb-3"
+              ),
+            ], width=5),
+          ]),
+          
+          dbc.Checklist(
+            id="flags",
+            options=[
+              {"label": " Maintain Tempo", "value": "maintain_tempo"},
+              {"label": " Overlay Bars", "value": "overlay_bars"},
+            ],
+            value=[],
+            switch=True,
+            className="mb-3"
+          ),
+          
+          dbc.Button("Generate Track", id="generate-btn", className="dropdown")
 
-                    dbc.Label("Number of Bars"),
-                    dbc.Input(id="num_bars", type="number", value=4, min=1, max=32, step=1, className="mb-3"),
-
-                    dbc.Label("Min Bar Length"),
-                    dbc.Input(id="min_length", type="number", value=4, min=1, max=32, step=1, className="mb-3"),
-
-                    dbc.Label("Max Bar Length"),
-                    dbc.Input(id="max_length", type="number", value=8, min=1, max=32, step=1, className="mb-3"),
-
-                    dbc.Checklist(
-                        id="flags",
-                        options=[
-                            {"label": " Maintain Tempo", "value": "maintain_tempo"},
-                            {"label": " Overlay Bars", "value": "overlay_bars"},
-                        ],
-                        value=[],
-                        switch=True,
-                        className="mb-3",
-                    ),
-
-                    dbc.Button("Add Track to Stack", id="add-btn", color="primary", className="w-100 mb-2"),
-                    dbc.Button("Clear Stack", id="clear-btn", color="danger", outline=True, className="w-100"),
-                ])
-            ])
-        ], width=4),
-
-        # --- Output ---
-        dbc.Col([
-            dbc.Card([
-                dbc.CardBody([
-                    html.H5("Status", className="card-title"),
-                    html.Div(id="status-message", className="text-muted mb-3 small"),
-
-                    html.H5("Stack"),
-                    html.Div(
-                        id="stack-display",
-                        className="mb-3 small",
-                        style={"minHeight": "80px"}
-                    ),
-
-                    html.H5("Strudel Code"),
-                    dcc.Textarea(
-                        id="strudel-output",
-                        readOnly=True,
-                        style={
-                            "width": "100%",
-                            "height": "300px",
-                            "fontFamily": "monospace",
-                            "fontSize": "13px",
-                            "backgroundColor": "#1e1e1e",
-                            "color": "#d4d4d4",
-                            "border": "1px solid #444",
-                            "borderRadius": "4px",
-                            "padding": "10px",
-                        }
-                    ),
-                ])
-            ])
-        ], width=8),
-    ]),
-
-    # Hidden store for the stack list
-    dcc.Store(id="stack-store", data=[]),
-
+        ])
+      ])
+    ], width=3, className="ms-auto mx-5")
+  ], className="flex-nowrap justify-content-center", style={"width": "90%"}),
+  
+  dcc.Store(id="stack-store", data=[]),
+  dcc.Store(id="logs-store", data=[]),
+  dcc.Store(id="midi-store", data=[]),
+  dcc.Store(id="model-store", data=[])
+  
 ], fluid=True)
 
+def format_log(message, type="info"):
+  if type == "info":
+    return "[i]" + message
+  if type == "error":
+    return "[!]" + message
+
+def append_log(logs, log):
+  return logs + f"\n{log}"
 
 @app.callback(
-    Output("stack-store", "data"),
-    Output("status-message", "children"),
-    Input("add-btn", "n_clicks"),
-    Input("clear-btn", "n_clicks"),
-    State("stack-store", "data"),
-    State("part", "value"),
-    State("order", "value"),
-    State("num_bars", "value"),
-    State("min_length", "value"),
-    State("max_length", "value"),
-    State("flags", "value"),
-    prevent_initial_call=True,
+  Output("midi-store", "data"),
+  Output("logs", "value", allow_duplicate=True),
+  Input("upload-dataset-btn", "n_clicks"),
+  State("dataset-path", "value"),
+  State("num-files", "value"),
+  State("logs", "value"),
+  prevent_initial_call=True,
 )
-def update_stack(add_clicks, clear_clicks, stack, part, order, num_bars, min_length, max_length, flags):
-    triggered = ctx.triggered_id
+def upload_midi_files(upload_clicks, path, num_files, logs):
+  
+  if not path:
+    log = format_log("No dataset path provided", type="error")
+    return [], append_log(logs, log)
+  
+  path = Path(path)
+  midi_files = []
+  if path.is_dir():
+    midi_files.extend(path.rglob("*.mid"))
+    midi_files.extend(path.rglob("*.midi"))
+    midi_files = midi_files[:num_files]
+  else:
+    midi_files.append(path)
+    
+  log = format_log(f"Uploaded {len(midi_files)} MIDI files", type="info")
+    
+  return [str(f) for f in midi_files], append_log(logs, log)
+  
+  
+def _get_sequences(midi_files, part):
+  sequences = []
+  errors = 0
+  for file in midi_files:
+    try:
+        tracks = parse_midi(file, part=part)
+        flattened = [note for track in tracks for note in track]
+        if flattened:
+            sequences.append(flattened)
+    except Exception:
+        errors += 1
+  
+  return sequences, errors
 
-    if triggered == "clear-btn":
-        return [], "Stack cleared."
+@app.callback(
+  Output("model-store", "data"),
+  Output("logs", "value", allow_duplicate=True),
+  Input("train-btn", "n_clicks"),
+  State("part", "value"),
+  State("order", "value"),
+  State("midi-store", "data"),
+  State("logs", "value"),
+  prevent_initial_call=True
+)
+def train_model(train_clicks, part, order, midi_files, logs):
+  if not midi_files:
+    log = format_log(f"No MIDI files loaded", type="error")
+    return None, append_log(logs, log)
+  
+  triggered = ctx.triggered_id
+  
+  if triggered == "train-btn":
+    order = int(order)
+    
+    sequences, errors = _get_sequences(midi_files, part)
+    
+    if not sequences:
+      log = format_log(f"No sequences found for {part} part", type="error")
+      return None, append_log(logs, log)
+    
+    model = MarkovModel(order=int(order), part=part)
+    model.train(sequences)
 
-    if triggered == "add-btn":
-        maintain_tempo = "maintain_tempo" in flags
-        overlay_bars = "overlay_bars" in flags
-        order = int(order)
-        num_bars = int(num_bars)
-        min_length = int(min_length)
-        max_length = int(max_length)
-
-        if min_length > max_length:
-            return stack, "⚠️ Min length must be ≤ max length."
-        if order > min_length:
-            return stack, f"⚠️ Markov order ({order}) must be ≤ min length ({min_length})."
-
-        sequences = []
-        errors = 0
-        for file in midi_files:
-            try:
-                tracks = parse_midi(file, part=part)
-                flattened = [note for track in tracks for note in track]
-                if flattened:
-                    sequences.append(flattened)
-            except Exception:
-                errors += 1
-
-        if not sequences:
-            return stack, "⚠️ No sequences found for this part in the loaded files."
-
-        model = MarkovModel(order=order)
-        model.train(sequences)
-        bars = model.generate(num_bars=num_bars, min_length=min_length, max_length=max_length)
-
-        if bars is None:
-            return stack, "⚠️ Generation failed. Check order vs min_length."
-
-        formatted_bars = [
-            f"[{' '.join(bar)}]{'@' + str(len(bar)) if maintain_tempo else ''}"
-            for bar in bars
-        ]
-
-        if overlay_bars:
-            strudel_sequence = ", ".join(formatted_bars)
-        else:
-            strudel_sequence = f"<{' '.join(formatted_bars)}>"
-
-        if part == "piano":
-            strudel_sequence = f'note("{strudel_sequence}").sound("piano")'
-        elif part == "bass":
-            strudel_sequence = f'note("{strudel_sequence}").sound("sine")'
-        elif part == "drum":
-            strudel_sequence = f'sound("{strudel_sequence}")'
-
-        new_stack = stack + [strudel_sequence]
-        msg = f"✅ Added {part} track ({errors} file errors ignored). Stack now has {len(new_stack)} track(s)."
-        return new_stack, msg
-
-    return stack, ""
+    log = format_log(f"Trained model with {len(sequences)} sequences", type="info")
+  return model.to_dict(), append_log(logs, log)
 
 
 @app.callback(
-    Output("stack-display", "children"),
-    Output("strudel-output", "value"),
-    Input("stack-store", "data"),
+  Output("stack-store", "data"),
+  Output("logs", "value", allow_duplicate=True),
+  Input("generate-btn", "n_clicks"),
+  State("stack-store", "data"),
+  State("model-store", "data"),
+  State("num-bars", "value"),
+  State("min-length", "value"),
+  State("max-length", "value"),
+  State("flags", "value"),
+  State("logs", "value"),
+  prevent_initial_call = True
 )
-def render_output(stack):
-    if not stack:
-        return html.Span("Stack is empty.", className="text-muted"), ""
+def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max_length, flags, logs):
+    if not model_data:
+      log = format_log(f"No model trained", type="error")
+      return stack, append_log(log, logs)
+    
+    num_bars = int(num_bars)
+    min_length = int(min_length)
+    max_length = int(max_length)
+    maintain_tempo = "maintain_tempo" in flags
+    overlay_bars = "overlay_bars" in flags
+    
+    model = MarkovModel.from_dict(model_data)
+    bars = model.generate(
+      num_bars = num_bars,
+      min_length = min_length,
+      max_length = max_length
+    )
+    
+    if bars is None:
+      log = format_log("Generation failed. Check order <= min_length", type="error")
+      return stack, append_log(log, logs)
+    
+    strudel_sequence = to_strudel(bars, maintain_tempo, overlay_bars, model.part)
+    log = format_log(f"Generated track", type="info")
+    
+    stack += [strudel_sequence]
+    
+    return stack, append_log(logs, log)
+  
+  
+@app.callback(
+  Output("strudel-code", "value"),
+  Output("logs", "value", allow_duplicate=True),
+  Input("stack-store", "data"),
+  State("logs", "value"),
+  prevent_initial_call=True
+)
 
-    items = [
-        dbc.Badge(f"Track {i+1}", color="secondary", className="me-2") for i in range(len(stack))
-    ]
-
-    strudel_code = f"stack(\n  {',\n  '.join(stack)}\n)"
-    return html.Div(items), strudel_code
-
+def display_stack(stack, logs):
+  if not stack:
+    return "Stack is empty", logs
+  
+  strudel_code = f"""stack(
+  {',\n'.join(stack)}
+)
+  """
+  log = format_log("Updated stack", type="info")
+  
+  return strudel_code, append_log(log, logs)
 
 if __name__ == "__main__":
-    app.run(debug=True)
+  app.run(debug=False)
