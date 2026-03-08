@@ -3,6 +3,7 @@ from pathlib import Path
 from parse_midi import parse_midi
 from markov_model import MarkovModel
 from to_strudel import to_strudel
+import random
 
 import dash
 from dash import dcc, html, Input, Output, State, ctx
@@ -21,6 +22,15 @@ import dash_bootstrap_components as dbc
 # [ ] Maintain tempo
 # [ ] Overlay bars
 # ===
+
+FLAIRS = [
+  "♪ ♫ ♪ ♫",
+  "♫♪♫♪♫",
+  "♩ ♪ ♩ ♪ ♫ ♬",
+  "♬ (~‾▿‾)~ ♫",
+  "♪ (¬‿¬) ♫",
+  "♫ (⌐■_■) ♪"
+]
 
 
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX])
@@ -50,94 +60,99 @@ app.layout = dbc.Container([
       ])
     ], width=8, className="mx-5"),
     
+    
+    #=== TRACK CONFIG COLUMN ===
+    
     dbc.Col([
       dbc.Card([
         dbc.Row([
           # Heading TRACK CONFIG
-          html.Span("------", className="h1 my-4"),
+          html.Span(id="flair", className="h1 my-4"),
           html.Span("Track Config", className="h5 text-light"),
         ]),
         dbc.Row([
           # Configs
-          dbc.Label("Dataset path", className="dropdown-label text-light"),
-          dcc.Input(
-            id="dataset-path",
-            type="text",
-            placeholder="path/to/dataset",
-            className="dropdown mb-3"
-          ),
+          dbc.Accordion([
+            dbc.AccordionItem([
+              dbc.Label("Path", className="dropdown-label text-light"),
+              dcc.Input(
+                id="dataset-path",
+                type="text",
+                placeholder="path/to/dataset",
+                className="dropdown mb-3"
+              ),
+              
+              dbc.Label("Number of files", className="dropdown-label text-light"),
+              dbc.Input(id="num-files", type="number",
+                value=10,
+                min=1, 
+                className="dropdown mb-3"
+              ),
+              
+              dbc.Button("Upload MIDI files", id="upload-dataset-btn", className="dropdown"),
+            ], title="Dataset")
+          ], className="mb-3"),
           
-          dbc.Label("Number of files", className="dropdown-label text-light"),
-          dbc.Input(id="num-files", type="number",
-            value=10,
-            min=1, 
-            className="dropdown mb-3"
-          ),
+          dbc.Accordion([
+            dbc.AccordionItem([
+              dbc.Label("Part", className="dropdown-label text-light"),
+              dbc.Select(
+                id="part",
+                options=[
+                  {"label": "Piano", "value": "piano"},
+                  {"label": "Bass", "value": "bass"},
+                  {"label": "Drum", "value": "drum"}
+                ],
+                value="piano",
+                className="dropdown mb-3"
+              ),
+              
+              dbc.Label("Order", className="dropdown-label text-light"),
+              dbc.Input(id="order", type="number",
+                value=2,
+                min=1, max=25,
+                className="dropdown mb-3"
+              ),
+              
+              dbc.Button("Train Model", id="train-btn", className="dropdown"),
+            ], title="Model")
+          ], className="mb-3"),
           
-          dbc.Button("Upload MIDI files", id="upload-dataset-btn", className="dropdown"),
-          
-          dbc.Label("Part", className="dropdown-label text-light"),
-          dbc.Select(
-            id="part",
-            options=[
-              {"label": "Piano", "value": "piano"},
-              {"label": "Bass", "value": "bass"},
-              {"label": "Drum", "value": "drum"}
-            ],
-            value="piano",
-            className="dropdown mb-3"
-          ),
-          
-          dbc.Label("Order", className="dropdown-label text-light"),
-          dbc.Input(id="order", type="number",
-            value=2,
-            min=1, max=25,
-            className="dropdown mb-3"
-          ),
-          
-          dbc.Button("Train Model", id="train-btn", className="dropdown"),
-          
-          
-          dbc.Label("Number of Bars"),
-          dbc.Input(id="num-bars", type="number",
-            value=4, 
-            min=1, max=32,
-            className="dropdown mb-3"
-          ),
+          dbc.Accordion([
+            dbc.AccordionItem([
+              dbc.Label("Number of bars"),
+              dbc.Input(id="num-bars", type="number",
+                value=4, 
+                min=1, max=32,
+                className="dropdown mb-3"
+              ),
 
-          dbc.Label("Bar Length"),
-          dbc.Row([
-            dbc.Col([
+              dbc.Label("Minimum length"),
               dbc.Input(id="min-length", type="number",
-                  value=4,
-                  min=1, max=500,
-                  className="dropdown mb-3"
+                value=4,
+                min=1, max=500,
+                className="dropdown mb-3"
               ),
-            ], width=5),
-
-            dbc.Col([
-              html.Span("to", className="dropdown-label text-light"),
-            ], width=1, className="d-flex align-items-center justify-content-center text-center"),
-
-            dbc.Col([
+              
+              dbc.Label("Maximum length"),
               dbc.Input(id="max-length", type="number",
-                  value=4,
-                  min=1, max=500,
-                  className="dropdown mb-3"
+                value=4,
+                min=1, max=500,
+                className="dropdown mb-3"
               ),
-            ], width=5),
-          ]),
-          
-          dbc.Checklist(
-            id="flags",
-            options=[
-              {"label": " Maintain Tempo", "value": "maintain_tempo"},
-              {"label": " Overlay Bars", "value": "overlay_bars"},
-            ],
-            value=[],
-            switch=True,
-            className="mb-3"
-          ),
+              
+              dbc.Checklist(
+                id="flags",
+                options=[
+                  {"label": " Maintain Tempo", "value": "maintain_tempo"},
+                  {"label": " Overlay Bars", "value": "overlay_bars"},
+                ],
+                value=[],
+                switch=True,
+                className="mb-3"
+              ),
+            ], title="Track settings")
+          ], className="mb-3"),
           
           dbc.Button("Generate Track", id="generate-btn", className="dropdown")
 
@@ -301,5 +316,12 @@ def display_stack(stack, logs):
   
   return strudel_code, append_log(log, logs)
 
+@app.callback(
+  Output("flair", "children"),
+  Input("flair", "id")
+)
+def update_flair(_):
+  return random.choice(FLAIRS)
+
 if __name__ == "__main__":
-  app.run(debug=False)
+  app.run(debug=True)
