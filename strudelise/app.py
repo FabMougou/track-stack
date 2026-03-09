@@ -1,6 +1,6 @@
 import argparse
 from pathlib import Path
-from parse_midi import parse_midi
+from parse_midi import get_sequences
 from markov_model import MarkovModel
 from to_strudel import to_strudel
 import random
@@ -49,7 +49,18 @@ app.layout = dbc.Container([
     dbc.Col([
       dbc.Row([
         html.Span("Track Stack", className="h1 text-light text-left my-4"),
-        html.Span("Strudel Code", className="h5 text-light"),
+        html.Div([
+          html.Span("Strudel Code", className="h4 text-light me-5 mb-0"),
+          html.Span([
+            html.Span("●", id="dataset-status", className="me-1 inactive-status"),
+            html.Span("Dataset", className="roboto-font text-light me-4"),
+          ]),
+          html.Span([
+            html.Span("●", id="model-status", className="me-1 inactive-status"),
+            html.Span("Model", className="roboto-font text-light"),
+          ]),
+        ], className="d-flex align-items-center mb-2"),
+        
         dcc.Textarea(
           placeholder="Stack is empty",
           readOnly=True,
@@ -59,9 +70,9 @@ app.layout = dbc.Container([
       ]),
       
       dbc.Row([
-        html.Span("Logs", className="h5 text-light"),
+        html.Span("Logs", className="h4 text-light"),
         dcc.Textarea(
-          value="[i] Successfully Trained model",
+          value="",
           readOnly=True,
           id="logs",
           className="mt-0"
@@ -77,13 +88,13 @@ app.layout = dbc.Container([
         dbc.Row([
           # Heading TRACK CONFIG
           html.Span(id="flair", className="h1 my-4"),
-          html.Span("Track Config", className="h5 text-light"),
+          html.Span("Track Config", className="h4 text-light"),
         ]),
         dbc.Row([
           # Configs
           dbc.Accordion([
             dbc.AccordionItem([
-              dbc.Label("Path", className="dropdown-label text-light"),
+              dbc.Label("Path", className="roboto-font text-light"),
               dcc.Input(
                 id="dataset-path",
                 type="text",
@@ -91,7 +102,7 @@ app.layout = dbc.Container([
                 className="dropdown mb-3"
               ),
               
-              dbc.Label("Number of files", className="dropdown-label text-light"),
+              dbc.Label("Number of files", className="roboto-font text-light"),
               dbc.Input(id="num-files", type="number",
                 value=10,
                 min=1, 
@@ -100,23 +111,24 @@ app.layout = dbc.Container([
               
               dbc.Button("Upload MIDI files", id="upload-dataset-btn", className="dropdown"),
             ], title="Dataset")
-          ], className="mb-3"),
+          ], start_collapsed=False, className="mb-3"),
           
           dbc.Accordion([
             dbc.AccordionItem([
-              dbc.Label("Part", className="dropdown-label text-light"),
+              dbc.Label("Part", className="roboto-font text-light"),
               dbc.Select(
                 id="part",
                 options=[
                   {"label": "Piano", "value": "piano"},
                   {"label": "Bass", "value": "bass"},
-                  {"label": "Drum", "value": "drum"}
+                  {"label": "Drum", "value": "drum"},
+                  {"label": "All", "value": "all"},
                 ],
                 value="piano",
                 className="dropdown mb-3"
               ),
               
-              dbc.Label("Order", className="dropdown-label text-light"),
+              dbc.Label("Order", className="roboto-font text-light"),
               dbc.Input(id="order", type="number",
                 value=2,
                 min=1, max=25,
@@ -125,7 +137,7 @@ app.layout = dbc.Container([
               
               dbc.Button("Train Model", id="train-btn", className="dropdown"),
             ], title="Model")
-          ], className="mb-3"),
+          ], start_collapsed=True, className="mb-3"),
           
           dbc.Accordion([
             dbc.AccordionItem([
@@ -161,7 +173,7 @@ app.layout = dbc.Container([
                 className="mb-3"
               ),
             ], title="Track settings")
-          ], className="mb-3"),
+          ], start_collapsed=True, className="mb-3"),
           
           dbc.Button("Generate Track", id="generate-btn", className="dropdown")
 
@@ -188,6 +200,7 @@ def append_log(logs, log):
 
 @app.callback(
   Output("midi-store", "data"),
+  Output("model-store", "data", allow_duplicate=True),
   Output("logs", "value", allow_duplicate=True),
   Output("loading-output", "children", allow_duplicate=True),
   Input("upload-dataset-btn", "n_clicks"),
@@ -213,25 +226,10 @@ def upload_midi_files(upload_clicks, path, num_files, logs):
     
   log = format_log(f"Uploaded {len(midi_files)} MIDI files", type="info")
     
-  return [str(f) for f in midi_files], append_log(logs, log), ""
+  return [str(f) for f in midi_files], None, append_log(logs, log), ""
   
-  
-def _get_sequences(midi_files, part):
-  sequences = []
-  errors = 0
-  for file in midi_files:
-    try:
-        tracks = parse_midi(file, part=part)
-        flattened = [note for track in tracks for note in track]
-        if flattened:
-            sequences.append(flattened)
-    except Exception:
-        errors += 1
-  
-  return sequences, errors, ""
-
 @app.callback(
-  Output("model-store", "data"),
+  Output("model-store", "data", allow_duplicate=True),
   Output("logs", "value", allow_duplicate=True),
   Output("loading-output", "children", allow_duplicate=True),
   Input("train-btn", "n_clicks"),
@@ -251,7 +249,7 @@ def train_model(train_clicks, part, order, midi_files, logs):
   if triggered == "train-btn":
     order = int(order)
     
-    sequences, errors = _get_sequences(midi_files, part)
+    sequences, errors = get_sequences(midi_files, part)
     
     if not sequences:
       log = format_log(f"No sequences found for {part} part", type="error")
@@ -320,10 +318,8 @@ def display_stack(stack, logs):
   if not stack:
     return "Stack is empty", logs
   
-  strudel_code = f"""stack(
-  {',\n'.join(stack)}
-)
-  """
+  strudel_code = f"stack(\n{',\n'.join(stack)}\n)"
+  
   log = format_log("Updated stack", type="info")
   
   return strudel_code, append_log(log, logs)
@@ -334,6 +330,24 @@ def display_stack(stack, logs):
 )
 def update_flair(_):
   return random.choice(FLAIRS)
+
+@app.callback(
+  Output("dataset-status", "className"),
+  Input("midi-store", "data")
+)
+def update_dataset_status(midi_files):
+  if midi_files:
+    return "me-1 active-status"
+  return "me-1 inactive-status"
+
+@app.callback(
+  Output("model-status", "className"),
+  Input("model-store", "data")
+)
+def update_model_status(model_data):
+  if model_data:
+    return "me-1 active-status"
+  return "me-1 inactive-status"
 
 if __name__ == "__main__":
   app.run(debug=True)

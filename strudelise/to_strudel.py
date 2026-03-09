@@ -1,0 +1,40 @@
+def _maintain_tempo(bars):
+  print(bars, 'HERE ARE THE BARS')
+  return [f"{bar}{'@' + str(len(bar))}" for bar in bars]
+
+def _adjust_part(strudel_sequence, part):
+  if part == "piano":
+    strudel_sequence = f'note("{strudel_sequence}").sound("piano")'
+  elif part == "bass":
+    strudel_sequence = f'note("{strudel_sequence}").sound("sine")'
+  elif part == "drum":
+    strudel_sequence = f'sound("{strudel_sequence}")'
+  
+  return strudel_sequence
+  
+def to_strudel(bars, maintain_tempo, overlay_bars, part):
+  
+  # Join notes in each bar and adjust tempo if mainain_tempo
+  # formatted_bars = [f"[{' '.join(bar)}]" for bar in bars]
+  
+  formatted_bars = [
+    f"[{' '.join(bar)}]{'@' + str(len(bar)) if maintain_tempo else ''}"
+    for bar in bars
+  ]
+  
+  
+  # Adjust tempo
+  # if maintain_tempo:
+  #   formatted_bars = _maintain_tempo(formatted_bars)
+  
+  # Join bars into a strudel sequence
+  if overlay_bars:
+    strudel_sequence = ", ".join(formatted_bars)
+  else:
+    strudel_sequence = f"<{' '.join(formatted_bars)}>"
+
+  # Add sound based on part to strudel sequence
+  strudel_sequence = _adjust_part(strudel_sequence, part)
+  
+  return strudel_sequence
+  

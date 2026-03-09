@@ -67,3 +67,17 @@ def parse_midi(path, part="all"):
   all_tracks = [track_notes(t) for t in mid.tracks]
   
   return all_tracks
+
+def get_sequences(midi_files, part):
+  sequences = []
+  errors = 0
+  for file in midi_files:
+    try:
+        tracks = parse_midi(file, part=part)
+        flattened = [note for track in tracks for note in track]
+        if flattened:
+            sequences.append(flattened)
+    except Exception:
+        errors += 1
+  
+  return sequences, errors

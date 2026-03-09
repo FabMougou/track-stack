@@ -1,0 +1,97 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+body {
+  background-color: #000000;
+  color: #ffffff
+}
+
+
+div {
+  background-color: #000000;
+  color: #ffffff
+}
+
+col {
+  border: 5px solid white;
+}
+
+.text-light{
+  color:antiquewhite;
+}
+
+.roboto-font{
+  font-family: "Roboto", sans-serif;
+}
+
+.dropdown{
+  width: 100%;
+  color: white;
+  background-color:rgb(7, 7, 45);
+  border-radius: 10px;
+  border: 3px solid rgb(24, 24, 83);
+}
+
+
+.accordion-item {
+  background-color: rgb(7, 7, 45);
+  border: 3px solid rgb(24, 24, 83);
+  border-radius: 10px;
+  color: white;
+}
+
+.accordion-button {
+  background-color: rgb(7, 7, 45);
+  color: white;
+  border-radius: 10px;
+}
+
+.accordion-button:not(.collapsed) {
+  background-color: rgb(14, 14, 70);
+  color: white;
+  box-shadow: none;
+}
+
+.accordion-button:focus {
+  box-shadow: none;
+  border-color: rgb(24, 24, 83);
+}
+
+.accordion-button::after {
+  filter: invert(1); /* makes the arrow white */
+}
+
+.accordion-body {
+  background-color: rgb(7, 7, 45);
+}
+
+.active-status {
+  color: limegreen;
+  text-shadow: 0 0 8px limegreen;
+}
+
+.inactive-status {
+  color: red;
+  text-shadow: 0 0 8px red;
+}
+
+#loading {
+  background-color:#000000;
+}
+
+#loading-output{
+  background-color:#000000;
+}
+
+#strudel-code{
+  height: 400px;
+  background-color:rgb(7, 7, 45);
+  border: 3px solid rgb(24, 24, 83);
+}
+
+#logs{
+  margin-top: 20px;
+  height: 100px;
+  background-color:rgb(7, 7, 45);
+  border: 3px solid rgb(24, 24, 83);
+}
+
