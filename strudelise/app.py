@@ -38,11 +38,14 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX])
 app.layout = dbc.Container([
   # Loading spinner
   dcc.Loading(
-      id="loading",
-      type="circle",
-      fullscreen=True,
-      overlay_style={"visibility":"visible", "filter": "blur(2px)"},
-      children=html.Div(id="loading-output")
+    [html.Div(id="loading-output")],
+    id="loading",
+    type="default",
+    fullscreen=True,
+    color="rgb(45, 55, 105)",
+    delay_show=500,
+    # overlay_style={"visibility":"visible", "filter": "blur(2px)"},
+    style={"background-color":"transparent", "transform":"scale(2)"}
   ),
   
   dbc.Row([
@@ -61,22 +64,26 @@ app.layout = dbc.Container([
           ]),
         ], className="d-flex align-items-center mb-2"),
         
-        dcc.Textarea(
-          placeholder="Stack is empty",
-          readOnly=True,
-          id="strudel-code",
-          className="mb-4"
-        )
-      ]),
+        html.Div([
+          dcc.Textarea(
+            value="Stack is empty.",
+            readOnly=True,
+            id="strudel-code",
+            className="crt-text"
+          )
+        ], className="crt p-3")
+      ], className="mb-3"),
       
       dbc.Row([
         html.Span("Logs", className="h4 text-light"),
-        dcc.Textarea(
-          value="",
-          readOnly=True,
-          id="logs",
-          className="mt-0"
-        )
+        html.Div([
+          dcc.Textarea(
+            value="",
+            readOnly=True,
+            id="logs",
+            className="mt-0 crt-text"
+          )
+        ], className="crt")
       ])
     ], width=8, className="mx-5"),
     
@@ -89,7 +96,7 @@ app.layout = dbc.Container([
           # Heading TRACK CONFIG
           html.Span(id="flair", className="h1 my-4"),
           html.Span("Track Config", className="h4 text-light"),
-        ]),
+        ], className="bg-black"),
         dbc.Row([
           # Configs
           dbc.Accordion([
@@ -109,7 +116,7 @@ app.layout = dbc.Container([
                 className="dropdown mb-3"
               ),
               
-              dbc.Button("Upload MIDI files", id="upload-dataset-btn", className="dropdown"),
+              dbc.Button("Upload MIDI files", id="upload-dataset-btn", className="dropdown-button"),
             ], title="Dataset")
           ], start_collapsed=False, className="mb-3"),
           
@@ -135,7 +142,7 @@ app.layout = dbc.Container([
                 className="dropdown mb-3"
               ),
               
-              dbc.Button("Train Model", id="train-btn", className="dropdown"),
+              dbc.Button("Train Model", id="train-btn", className="dropdown-button"),
             ], title="Model")
           ], start_collapsed=True, className="mb-3"),
           
@@ -148,19 +155,35 @@ app.layout = dbc.Container([
                 className="dropdown mb-3"
               ),
 
-              dbc.Label("Minimum length"),
-              dbc.Input(id="min-length", type="number",
-                value=4,
-                min=1, max=500,
-                className="dropdown mb-3"
-              ),
-              
-              dbc.Label("Maximum length"),
-              dbc.Input(id="max-length", type="number",
-                value=4,
-                min=1, max=500,
-                className="dropdown mb-3"
-              ),
+              dbc.Label("Bar length"),
+              dbc.Row([
+                dbc.Input(id="min-length", type="number",
+                  value=4,
+                  min=1, max=500,
+                  className="dropdown mb-3 third"
+                ),
+                html.Span("to", className="text-center justify-content-center align-", style={"width":"20%"}),
+                dbc.Input(id="max-length", type="number",
+                  value=4,
+                  min=1, max=500,
+                  className="dropdown mb-3 third"
+                ),
+              ], className="d-flex justify-content-center align-items-center"),
+
+              dbc.Label("Delay"),
+              dbc.Row([
+                dbc.Input(id="min-delay", type="number",
+                  value=4,
+                  min=1, max=500,
+                  className="dropdown mb-3 third"
+                ),
+                html.Span("to", className="text-center justify-content-center align-", style={"width":"20%"}),
+                dbc.Input(id="max-delay", type="number",
+                  value=4,
+                  min=1, max=500,
+                  className="dropdown mb-3 third"
+                ),
+              ], className="d-flex justify-content-center align-items-center"),
               
               dbc.Checklist(
                 id="flags",
@@ -169,17 +192,17 @@ app.layout = dbc.Container([
                   {"label": " Overlay Bars", "value": "overlay_bars"},
                 ],
                 value=[],
-                switch=True,
-                className="mb-3"
+                # switch=True,
+                className="mb-3 flex"
               ),
             ], title="Track settings")
           ], start_collapsed=True, className="mb-3"),
           
           dbc.Button("Generate Track", id="generate-btn", className="dropdown")
 
-        ])
+        ], className="bg-black")
       ])
-    ], width=3, className="ms-auto mx-5")
+    ], width=3, className="bg-black ms-auto mx-5")
   ], className="flex-nowrap justify-content-center", style={"width": "90%"}),
   
   dcc.Store(id="stack-store", data=[]),
@@ -225,7 +248,7 @@ def upload_midi_files(upload_clicks, path, num_files, logs):
     midi_files.append(path)
     
   log = format_log(f"Uploaded {len(midi_files)} MIDI files", type="info")
-    
+
   return [str(f) for f in midi_files], None, append_log(logs, log), ""
   
 @app.callback(
@@ -272,11 +295,13 @@ def train_model(train_clicks, part, order, midi_files, logs):
   State("num-bars", "value"),
   State("min-length", "value"),
   State("max-length", "value"),
+  State("min-delay", "value"),
+  State("max-delay", "value"),
   State("flags", "value"),
   State("logs", "value"),
   prevent_initial_call = True
 )
-def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max_length, flags, logs):
+def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max_length, min_delay, max_delay, flags, logs):
     if not model_data:
       log = format_log(f"No model trained", type="error")
       return stack, append_log(log, logs), ""
@@ -284,6 +309,8 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
     num_bars = int(num_bars)
     min_length = int(min_length)
     max_length = int(max_length)
+    min_delay = int(min_delay)
+    max_delay = int(max_delay)
     maintain_tempo = "maintain_tempo" in flags
     overlay_bars = "overlay_bars" in flags
     
@@ -291,14 +318,14 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
     bars = model.generate(
       num_bars = num_bars,
       min_length = min_length,
-      max_length = max_length
+      max_length = max_length,
     )
     
     if bars is None:
       log = format_log("Generation failed. Check order <= min_length", type="error")
       return stack, append_log(log, logs), ""
     
-    strudel_sequence = to_strudel(bars, maintain_tempo, overlay_bars, model.part)
+    strudel_sequence = to_strudel(bars, min_delay, max_delay, maintain_tempo, overlay_bars, model.part)
     log = format_log(f"Generated track", type="info")
     
     stack += [strudel_sequence]

@@ -1,5 +1,6 @@
+import numpy as np
+
 def _maintain_tempo(bars):
-  print(bars, 'HERE ARE THE BARS')
   return [f"{bar}{'@' + str(len(bar))}" for bar in bars]
 
 def _adjust_part(strudel_sequence, part):
@@ -11,8 +12,17 @@ def _adjust_part(strudel_sequence, part):
     strudel_sequence = f'sound("{strudel_sequence}")'
   
   return strudel_sequence
+
+def _apply_delay(strudel_sequence, min_delay, max_delay):
+  if min_delay == max_delay == 0:
+    return strudel_sequence
   
-def to_strudel(bars, maintain_tempo, overlay_bars, part):
+  delay = "{:.2f}".format(np.random.uniform(min_delay, max_delay))
+  strudel_sequence += f".delay({delay})" 
+  
+  return strudel_sequence
+  
+def to_strudel(bars, min_delay, max_delay, maintain_tempo, overlay_bars, part):
   
   # Join notes in each bar and adjust tempo if mainain_tempo
   # formatted_bars = [f"[{' '.join(bar)}]" for bar in bars]
@@ -21,7 +31,6 @@ def to_strudel(bars, maintain_tempo, overlay_bars, part):
     f"[{' '.join(bar)}]{'@' + str(len(bar)) if maintain_tempo else ''}"
     for bar in bars
   ]
-  
   
   # Adjust tempo
   # if maintain_tempo:
@@ -35,6 +44,10 @@ def to_strudel(bars, maintain_tempo, overlay_bars, part):
 
   # Add sound based on part to strudel sequence
   strudel_sequence = _adjust_part(strudel_sequence, part)
+  
+  strudel_sequence = _apply_delay(strudel_sequence, min_delay, max_delay)
+  
+  print(strudel_sequence)
   
   return strudel_sequence
   
