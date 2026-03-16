@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Anonymous+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Major+Mono+Display&family=Share+Tech+Mono&family=VT323&display=swap');
 
 :root {
+  --light-blue: rgb(24, 24, 83);
+  --mid-blue: rgb(14, 14, 70);
+  --dark-blue: rgb(7, 7, 45);
   --crt-red: rgb(218, 49, 49);
   --crt-green: rgb(112, 159, 115);
   --crt-blue: rgb(40, 129, 206);
@@ -31,17 +34,17 @@ col {
 .dropdown{
   width: 100%;
   color: white;
-  background-color:rgb(7, 7, 45);
+  background-color:var(--dark-blue);
   border-radius: 10px;
-  border: 3px solid rgb(24, 24, 83);
+  border: 3px solid var(--light-blue);
 }
 
 .dropdown-button{
   width: 100%;
   color: white;
-  background-color:rgb(24, 24, 83); 
+  background-color:var(--light-blue); 
   border-radius: 10px;
-  border: 3px solid rgb(7, 7, 45);
+  border: 3px solid var(--dark-blue);
 }
 
 .third {
@@ -49,28 +52,28 @@ col {
 }
 
 .accordion-item {
-  background-color: rgb(7, 7, 45);
-  border: 3px solid rgb(24, 24, 83);
+  background-color: var(--dark-blue);
+  border: 3px solid var(--light-blue);
   border-radius: 10px;
   color: white;
 }
 
 .accordion-button {
-  /* background-color:rgb(24, 24, 83); */
-  background-color: rgb(7, 7, 45);
+  /* background-color:var(--light-blue); */
+  background-color: var(--dark-blue);
   color: white;
   border-radius: 10px;
 }
 
 .accordion-button:not(.collapsed) {
-  background-color: rgb(14, 14, 70);
+  background-color: var(--mid-blue);
   color: white;
   box-shadow: none;
 }
 
 .accordion-button:focus {
   box-shadow: none;
-  border-color: rgb(24, 24, 83);
+  border-color: var(--light-blue);
 }
 
 .accordion-button::after {
@@ -78,7 +81,7 @@ col {
 }
 
 .accordion-body {
-  background-color: rgb(7, 7, 45);
+  background-color: var(--dark-blue);
 }
 
 .active-status {
@@ -124,13 +127,14 @@ col {
   height: 100px;
   border: none;
   outline: none;
-  /* background-color:rgb(7, 7, 45);
-  border: 3px solid rgb(24, 24, 83); */
+  /* background-color:var(--dark-blue);
+  border: 3px solid var(--light-blue); */
 }
 
 #flags {
-  background-color: rgb(7, 7, 45);
+  background-color: var(--dark-blue);
 }
+
 #flags .form-check-input {
   transform: scale(1);
   /* background-color:rgb(40, 40, 113); */
@@ -220,28 +224,46 @@ col {
   line-height: 1;
   display: inline-block;
   white-space: nowrap;
-  overflow: hidden;
+  scrollbar-gutter: stable;
   box-sizing: border-box;
   background: transparent;
   animation: typewriter 2s steps(25) 0s 1 normal both;
 }
-
 
 @keyframes typewriter {
   0% {
     width: 0;
     text-overflow: clip;
     pointer-events: none;
+    overflow: hidden;
     /* border-right: 2px solid rgba(255, 255, 255, 0.5); */
   }
   99% {
     text-overflow: clip;
+    overflow: hidden;
     /* border-right: 2px solid rgba(255, 255, 255, 0.5); */
   }
   100% {
     width: 100%;
     text-overflow: ellipsis;
     pointer-events: all;
+    overflow:auto;
     /* border-right: 2px solid transparent; */
   }
+}
+
+*::-webkit-scrollbar {
+  width: 12px;
+}
+
+/* *::-webkit-scrollbar-track {
+} */
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--light-blue);
+  border-radius: 20px;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }

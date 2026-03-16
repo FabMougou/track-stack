@@ -66,7 +66,7 @@ app.layout = dbc.Container([
         
         html.Div([
           dcc.Textarea(
-            value="Stack is empty.",
+            value="Stack is empty. KJGBDNWEIORLGDHKNVwjlsd,ghn azsjk;dzgvhkb wuidskgjberwidksjgbvnwds`kzvmb diskjgbvwen klsd",
             readOnly=True,
             id="strudel-code",
             className="crt-text"
