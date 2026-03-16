@@ -185,6 +185,21 @@ app.layout = dbc.Container([
                 ),
               ], className="d-flex justify-content-center align-items-center"),
               
+              dbc.Label("Speed"),
+              dbc.Row([
+                dbc.Input(id="min-speed", type="number",
+                  value=1,
+                  min=-1000, max=1000, step=0.1,
+                  className="dropdown mb-3 third"
+                ),
+                html.Span("to", className="text-center justify-content-center align-", style={"width":"20%"}),
+                dbc.Input(id="max-speed", type="number",
+                  value=1,
+                  min=-1000, max=1000, step=0.1,
+                  className="dropdown mb-3 third"
+                ),
+              ], className="d-flex justify-content-center align-items-center"),
+              
               dbc.Checklist(
                 id="flags",
                 options=[
@@ -202,7 +217,7 @@ app.layout = dbc.Container([
 
         ], className="bg-black")
       ])
-    ], width=3, className="bg-black ms-auto mx-5")
+    ], width=3, className="bg-black ms-auto mx-5"),
   ], className="flex-nowrap justify-content-center", style={"width": "90%"}),
   
   dcc.Store(id="stack-store", data=[]),
@@ -214,9 +229,9 @@ app.layout = dbc.Container([
 
 def format_log(message, type="info"):
   if type == "info":
-    return "[i]" + message
+    return "[i] " + message
   if type == "error":
-    return "[!]" + message
+    return "[⚠] " + message
 
 def append_log(logs, log):
   return logs + f"\n{log}"
@@ -233,21 +248,25 @@ def append_log(logs, log):
   prevent_initial_call=True,
 )
 def upload_midi_files(upload_clicks, path, num_files, logs):
-  
   if not path:
     log = format_log("No dataset path provided", type="error")
-    return [], append_log(logs, log), ""
+    return [], None, append_log(logs, log), ""
+  
+  if not num_files:
+    log = format_log("Number of files has to be greater than 0", type="error")
+    return [], None, append_log(logs, log), ""
   
   path = Path(path)
   midi_files = []
-  if path.is_dir():
-    midi_files.extend(path.rglob("*.mid"))
-    midi_files.extend(path.rglob("*.midi"))
-    midi_files = midi_files[:num_files]
+  midi_files.extend(path.rglob("*.mid"))
+  midi_files.extend(path.rglob("*.midi"))
+  midi_files = midi_files[:num_files]
+  
+  if len(midi_files) == 0:
+    log = format_log(f"No MIDI files found at {path}", type="error")
+    return [], None, append_log(logs, log), ""
   else:
-    midi_files.append(path)
-    
-  log = format_log(f"Uploaded {len(midi_files)} MIDI files", type="info")
+    log = format_log(f"Uploaded {len(midi_files)} MIDI files", type="info")
 
   return [str(f) for f in midi_files], None, append_log(logs, log), ""
   
@@ -297,20 +316,24 @@ def train_model(train_clicks, part, order, midi_files, logs):
   State("max-length", "value"),
   State("min-delay", "value"),
   State("max-delay", "value"),
+  State("min-speed", "value"),
+  State("max-speed", "value"),
   State("flags", "value"),
   State("logs", "value"),
   prevent_initial_call = True
 )
-def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max_length, min_delay, max_delay, flags, logs):
+def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max_length, min_delay, max_delay, min_speed, max_speed, flags, logs):
     if not model_data:
       log = format_log(f"No model trained", type="error")
-      return stack, append_log(log, logs), ""
+      return stack, append_log(logs, log), ""
     
     num_bars = int(num_bars)
     min_length = int(min_length)
     max_length = int(max_length)
     min_delay = float(min_delay)
     max_delay = float(max_delay)
+    min_speed = float(min_speed)
+    max_speed = float(max_speed)
     maintain_tempo = "maintain_tempo" in flags
     overlay_bars = "overlay_bars" in flags
     
@@ -325,7 +348,7 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
       log = format_log("Generation failed. Check order <= min_length", type="error")
       return stack, append_log(log, logs), ""
     
-    strudel_sequence = to_strudel(bars, min_delay, max_delay, maintain_tempo, overlay_bars, model.part)
+    strudel_sequence = to_strudel(bars, min_delay, max_delay, min_speed, max_speed, maintain_tempo, overlay_bars, model.part)
     log = format_log(f"Generated track", type="info")
     
     stack += [strudel_sequence]
@@ -349,7 +372,7 @@ def display_stack(stack, logs):
   
   log = format_log("Updated stack", type="info")
   
-  return strudel_code, append_log(log, logs)
+  return strudel_code, append_log(logs, log)
 
 @app.callback(
   Output("flair", "children"),

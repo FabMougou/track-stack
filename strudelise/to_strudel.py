@@ -21,8 +21,17 @@ def _apply_delay(strudel_sequence, min_delay, max_delay):
   strudel_sequence += f".delay({delay})" 
   
   return strudel_sequence
+
+def _apply_speed(strudel_sequence, min_speed, max_speed):
+  if min_speed == max_speed == 1:
+    return strudel_sequence
   
-def to_strudel(bars, min_delay, max_delay, maintain_tempo, overlay_bars, part):
+  speed = "{:.2f}".format(np.random.uniform(min_speed, max_speed))
+  strudel_sequence += f".speed({speed})" 
+  
+  return strudel_sequence
+  
+def to_strudel(bars, min_delay, max_delay, min_speed, max_speed, maintain_tempo, overlay_bars, part):
   
   # Join notes in each bar and adjust tempo if mainain_tempo
   # formatted_bars = [f"[{' '.join(bar)}]" for bar in bars]
@@ -47,7 +56,7 @@ def to_strudel(bars, min_delay, max_delay, maintain_tempo, overlay_bars, part):
   
   strudel_sequence = _apply_delay(strudel_sequence, min_delay, max_delay)
   
-  print(strudel_sequence)
+  strudel_sequence = _apply_speed(strudel_sequence, min_speed, max_speed)
   
   return strudel_sequence
   
