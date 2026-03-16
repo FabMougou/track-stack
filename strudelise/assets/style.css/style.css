@@ -223,8 +223,8 @@ col {
   height: 100%;
   line-height: 1;
   display: inline-block;
-  white-space: nowrap;
-  scrollbar-gutter: stable;
+  /* white-space: nowrap; */
+  text-wrap: nowrap;
   box-sizing: border-box;
   background: transparent;
   animation: typewriter 2s steps(25) 0s 1 normal both;

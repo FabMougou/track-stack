@@ -151,7 +151,7 @@ app.layout = dbc.Container([
               dbc.Label("Number of bars"),
               dbc.Input(id="num-bars", type="number",
                 value=4, 
-                min=1, max=32,
+                min=1, max=200,
                 className="dropdown mb-3"
               ),
 
@@ -173,14 +173,14 @@ app.layout = dbc.Container([
               dbc.Label("Delay"),
               dbc.Row([
                 dbc.Input(id="min-delay", type="number",
-                  value=4,
-                  min=1, max=500,
+                  value=0,
+                  min=0, max=32, step=0.1,
                   className="dropdown mb-3 third"
                 ),
                 html.Span("to", className="text-center justify-content-center align-", style={"width":"20%"}),
                 dbc.Input(id="max-delay", type="number",
-                  value=4,
-                  min=1, max=500,
+                  value=1,
+                  min=0, max=32, step=0.1,
                   className="dropdown mb-3 third"
                 ),
               ], className="d-flex justify-content-center align-items-center"),
@@ -309,8 +309,8 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
     num_bars = int(num_bars)
     min_length = int(min_length)
     max_length = int(max_length)
-    min_delay = int(min_delay)
-    max_delay = int(max_delay)
+    min_delay = float(min_delay)
+    max_delay = float(max_delay)
     maintain_tempo = "maintain_tempo" in flags
     overlay_bars = "overlay_bars" in flags
     
@@ -345,7 +345,7 @@ def display_stack(stack, logs):
   if not stack:
     return "Stack is empty", logs
   
-  strudel_code = f"stack(\n{',\n'.join(stack)}\n)"
+  strudel_code = f"stack(\n  {',\n  '.join(stack)}\n)"
   
   log = format_log("Updated stack", type="info")
   
