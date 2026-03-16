@@ -14,13 +14,13 @@ import dash_bootstrap_components as dbc
 # [x] Dataset path
 # [x] Number of files used
 
-# [ ] Part
-# [ ] Order
+# [x] Style
+# [x] Order
 
-# [ ] Number of bars
-# [ ] Bar length range
-# [ ] Maintain tempo
-# [ ] Overlay bars
+# [x] Number of bars
+# [x] Bar length range
+# [x] Maintain tempo
+# [x] Overlay bars
 # ===
 
 FLAIRS = [
@@ -122,9 +122,9 @@ app.layout = dbc.Container([
           
           dbc.Accordion([
             dbc.AccordionItem([
-              dbc.Label("Part", className="roboto-font text-light"),
+              dbc.Label("Style", className="roboto-font text-light"),
               dbc.Select(
-                id="part",
+                id="style",
                 options=[
                   {"label": "Piano", "value": "piano"},
                   {"label": "Bass", "value": "bass"},
@@ -275,13 +275,13 @@ def upload_midi_files(upload_clicks, path, num_files, logs):
   Output("logs", "value", allow_duplicate=True),
   Output("loading-output", "children", allow_duplicate=True),
   Input("train-btn", "n_clicks"),
-  State("part", "value"),
+  State("style", "value"),
   State("order", "value"),
   State("midi-store", "data"),
   State("logs", "value"),
   prevent_initial_call=True
 )
-def train_model(train_clicks, part, order, midi_files, logs):
+def train_model(train_clicks, style, order, midi_files, logs):
   if not midi_files:
     log = format_log(f"No MIDI files loaded", type="error")
     return None, append_log(logs, log), ""
@@ -291,13 +291,13 @@ def train_model(train_clicks, part, order, midi_files, logs):
   if triggered == "train-btn":
     order = int(order)
     
-    sequences, errors = get_sequences(midi_files, part)
+    sequences, errors = get_sequences(midi_files, style)
     
     if not sequences:
-      log = format_log(f"No sequences found for {part} part", type="error")
+      log = format_log(f"No sequences found for {style} style", type="error")
       return None, append_log(logs, log), ""
     
-    model = MarkovModel(order=int(order), part=part)
+    model = MarkovModel(order=int(order), style=style)
     model.train(sequences)
 
     log = format_log(f"Trained model with {len(sequences)} sequences", type="info")
@@ -348,7 +348,7 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
       log = format_log("Generation failed. Check order <= min_length", type="error")
       return stack, append_log(log, logs), ""
     
-    strudel_sequence = to_strudel(bars, min_delay, max_delay, min_speed, max_speed, maintain_tempo, overlay_bars, model.part)
+    strudel_sequence = to_strudel(bars, min_delay, max_delay, min_speed, max_speed, maintain_tempo, overlay_bars, model.style)
     log = format_log(f"Generated track", type="info")
     
     stack += [strudel_sequence]

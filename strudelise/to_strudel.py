@@ -3,12 +3,12 @@ import numpy as np
 def _maintain_tempo(bars):
   return [f"{bar}{'@' + str(len(bar))}" for bar in bars]
 
-def _adjust_part(strudel_sequence, part):
-  if part == "piano":
+def _adjust_style(strudel_sequence, style):
+  if style == "piano":
     strudel_sequence = f'note("{strudel_sequence}").sound("piano")'
-  elif part == "bass":
+  elif style == "bass":
     strudel_sequence = f'note("{strudel_sequence}").sound("sine")'
-  elif part == "drum":
+  elif style == "drum":
     strudel_sequence = f'sound("{strudel_sequence}")'
   
   return strudel_sequence
@@ -31,7 +31,7 @@ def _apply_speed(strudel_sequence, min_speed, max_speed):
   
   return strudel_sequence
   
-def to_strudel(bars, min_delay, max_delay, min_speed, max_speed, maintain_tempo, overlay_bars, part):
+def to_strudel(bars, min_delay, max_delay, min_speed, max_speed, maintain_tempo, overlay_bars, style):
   
   # Join notes in each bar and adjust tempo if mainain_tempo
   # formatted_bars = [f"[{' '.join(bar)}]" for bar in bars]
@@ -51,8 +51,8 @@ def to_strudel(bars, min_delay, max_delay, min_speed, max_speed, maintain_tempo,
   else:
     strudel_sequence = f"<{' '.join(formatted_bars)}>"
 
-  # Add sound based on part to strudel sequence
-  strudel_sequence = _adjust_part(strudel_sequence, part)
+  # Add sound based on style to strudel sequence
+  strudel_sequence = _adjust_style(strudel_sequence, style)
   
   strudel_sequence = _apply_delay(strudel_sequence, min_delay, max_delay)
   

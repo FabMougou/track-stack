@@ -7,12 +7,12 @@ import mido
 NOTES = ["a", "a#", "b", "c", "c#", "c", "d#", "e", "f", "f#", "g", "g#"]
 
 class MarkovModel():
-  def __init__(self, order=2, part=None):
+  def __init__(self, order=2, style=None):
     self.order = order
     self.counts = defaultdict(lambda: defaultdict(int))
     self.probs = defaultdict(lambda: defaultdict(float))
     self.starts = []
-    self.part = part
+    self.style = style
     
   def train(self, sequences):
     for seq in sequences:
@@ -62,14 +62,14 @@ class MarkovModel():
               str(k): dict(v) for k, v in self.probs.items()
           },
           "starts": [list(s) for s in self.starts],  # tuples → lists
-          "part": self.part
+          "style": self.style
       }
 
   @classmethod
   def from_dict(cls, data):
       import ast
       
-      model = cls(order=data["order"], part=data["part"])
+      model = cls(order=data["order"], style=data["style"])
       model.counts = defaultdict(
           lambda: defaultdict(int),
           {ast.literal_eval(k): defaultdict(int, v) for k, v in data["counts"].items()}
@@ -79,6 +79,6 @@ class MarkovModel():
           {ast.literal_eval(k): v for k, v in data["probs"].items()}
       )
       model.starts = [tuple(s) for s in data["starts"]]  # lists → tuples
-      model.parts = data["part"]
+      model.style = data["style"]
       return model
         
