@@ -7,3 +7,6 @@ archive
 *.mid
 *.midi
 datasets/
+*.pyc
+*.tar.gz
+*.excalidraw
