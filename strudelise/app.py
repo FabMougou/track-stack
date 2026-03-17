@@ -66,7 +66,7 @@ app.layout = dbc.Container([
         
         html.Div([
           dcc.Textarea(
-            value="Stack is empty. KJGBDNWEIORLGDHKNVwjlsd,ghn azsjk;dzgvhkb wuidskgjberwidksjgbvnwds`kzvmb diskjgbvwen klsd",
+            value="Stack is empty.",
             readOnly=True,
             id="strudel-code",
             className="crt-text"
@@ -139,6 +139,13 @@ app.layout = dbc.Container([
               dbc.Input(id="order", type="number",
                 value=2,
                 min=1, max=25,
+                className="dropdown mb-3"
+              ),
+              
+              dbc.Label("Smoothing", className="roboto-font text-light"),
+              dbc.Input(id="smoothing", type="number",
+                value=0,
+                min=1, max=1000000,
                 className="dropdown mb-3"
               ),
               
@@ -277,11 +284,12 @@ def upload_midi_files(upload_clicks, path, num_files, logs):
   Input("train-btn", "n_clicks"),
   State("style", "value"),
   State("order", "value"),
+  State("smoothing", "value"),
   State("midi-store", "data"),
   State("logs", "value"),
   prevent_initial_call=True
 )
-def train_model(train_clicks, style, order, midi_files, logs):
+def train_model(train_clicks, style, order, smoothing, midi_files, logs):
   if not midi_files:
     log = format_log(f"No MIDI files loaded", type="error")
     return None, append_log(logs, log), ""
@@ -297,7 +305,7 @@ def train_model(train_clicks, style, order, midi_files, logs):
       log = format_log(f"No sequences found for {style} style", type="error")
       return None, append_log(logs, log), ""
     
-    model = MarkovModel(order=int(order), style=style)
+    model = MarkovModel(order=int(order), smoothing=smoothing, style=style)
     model.train(sequences)
 
     log = format_log(f"Trained model with {len(sequences)} sequences", type="info")
