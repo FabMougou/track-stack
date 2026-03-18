@@ -6,7 +6,7 @@ from to_strudel import to_strudel
 import random
 
 import dash
-from dash import dcc, html, Input, Output, State, ctx
+from dash import dcc, html, Input, Output, State, ctx, clientside_callback, ClientsideFunction
 import dash_bootstrap_components as dbc
 
 
@@ -70,7 +70,8 @@ app.layout = dbc.Container([
             readOnly=True,
             id="strudel-code",
             className="crt-text"
-          )
+          ),
+          html.Button("▶", id="playback-btn", n_clicks=0),
         ], className="crt p-3")
       ], className="mb-3"),
       
@@ -228,6 +229,7 @@ app.layout = dbc.Container([
   ], className="flex-nowrap justify-content-center", style={"width": "90%"}),
   
   dcc.Store(id="stack-store", data=[]),
+  dcc.Store(id="strudel-pattern-store", data=[]),
   dcc.Store(id="logs-store", data=[]),
   dcc.Store(id="midi-store", data=[]),
   dcc.Store(id="model-store", data=[])
@@ -366,21 +368,21 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
   
 @app.callback(
   Output("strudel-code", "value"),
+  Output("strudel-pattern-store", "data", allow_duplicate=True),
   Output("logs", "value", allow_duplicate=True),
   Input("stack-store", "data"),
   State("logs", "value"),
   prevent_initial_call=True
 )
-
 def display_stack(stack, logs):
   if not stack:
     return "Stack is empty", logs
   
-  strudel_code = f"stack(\n  {',\n  '.join(stack)}\n)"
+  strudel_pattern = f"stack(\n  {',\n  '.join(stack)}\n)"
   
   log = format_log("Updated stack", type="info")
   
-  return strudel_code, append_log(logs, log)
+  return strudel_pattern, strudel_pattern, append_log(logs, log)
 
 @app.callback(
   Output("flair", "children"),
@@ -407,5 +409,19 @@ def update_model_status(model_data):
     return "me-1 active-status"
   return "me-1 inactive-status"
 
+
+# --- Callbacks to JS Strudel interface ---
+clientside_callback(
+  ClientsideFunction(
+    namespace="strudel",
+    function_name="set_pattern"
+  ),
+  Output("playback-btn", "children"),
+  Input("strudel-pattern-store", "data"),
+  prevent_initial_call=False
+)
+# ---
+
 if __name__ == "__main__":
   app.run(debug=True)
+  
