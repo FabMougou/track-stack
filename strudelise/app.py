@@ -71,7 +71,8 @@ app.layout = dbc.Container([
             id="strudel-code",
             className="crt-text"
           ),
-          html.Button("▶", id="playback-btn", n_clicks=0),
+          html.Button("▶", id="play-btn", n_clicks=0),
+          html.Button("⏹", id="stop-btn", n_clicks=0),
         ], className="crt p-3")
       ], className="mb-3"),
       
@@ -414,11 +415,20 @@ def update_model_status(model_data):
 clientside_callback(
   ClientsideFunction(
     namespace="strudel",
-    function_name="set_pattern"
+    function_name="play"
   ),
-  Output("playback-btn", "children"),
-  Input("strudel-pattern-store", "data"),
-  prevent_initial_call=False
+  Input("play-btn", "n_clicks"),
+  State("strudel-pattern-store", "data"),
+  prevent_initial_call=True
+)
+
+clientside_callback(
+  ClientsideFunction(
+    namespace="strudel",
+    function_name="stop"
+  ),
+  Input("stop-btn", "n_clicks"),
+  prevent_initial_call=True
 )
 # ---
 
