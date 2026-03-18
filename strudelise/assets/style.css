@@ -91,6 +91,17 @@ col {
   text-shadow: 0 0 8px red;
 }
 
+.playback-button {
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.9);
+  border: none;
+  background-color: transparent;
+}
+
+.playback-button:hover{
+  color:var(--crt-blue);
+}
+
 #loading {
   background-color:#000000;
   align-items: center;
@@ -103,7 +114,7 @@ col {
 }
  
 #strudel-code{
-  height: 400px;
+  height: 350px;
   border: none;
   outline: none;
 }
@@ -158,6 +169,7 @@ col {
   position: relative;
   overflow: hidden;
   display: flex;
+  flex-direction: column;
   text-shadow: 
     0 0 0.2em currentColor,
     2px 2px rgba(255, 0, 255, 0.5),

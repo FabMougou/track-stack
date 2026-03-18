@@ -66,13 +66,16 @@ app.layout = dbc.Container([
         
         html.Div([
           dcc.Textarea(
-            value="Stack is empty.",
+            placeholder="Stack is empty.",
             readOnly=True,
             id="strudel-code",
             className="crt-text"
           ),
-          html.Button("▶", id="play-btn", n_clicks=0),
-          html.Button("⏹", id="stop-btn", n_clicks=0),
+          html.Div([
+            html.Button("play/update", id="play-btn", className="playback-button"),
+            html.Button("stop", id="stop-btn", className="playback-button mx-4"),
+            html.Button("clear", id="clear-btn", className="playback-button ms-auto"),
+          ], className="d-flex mt-3 px-1")
         ], className="crt p-3")
       ], className="mb-3"),
       
@@ -368,7 +371,7 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
   
   
 @app.callback(
-  Output("strudel-code", "value"),
+  Output("strudel-code", "value", allow_duplicate=True),
   Output("strudel-pattern-store", "data", allow_duplicate=True),
   Output("logs", "value", allow_duplicate=True),
   Input("stack-store", "data"),
@@ -377,13 +380,24 @@ def generate_track(generate_clicks, stack, model_data, num_bars, min_length, max
 )
 def display_stack(stack, logs):
   if not stack:
-    return "Stack is empty", logs
+    return "", "", logs
   
   strudel_pattern = f"stack(\n  {',\n  '.join(stack)}\n)"
   
   log = format_log("Updated stack", type="info")
   
   return strudel_pattern, strudel_pattern, append_log(logs, log)
+
+@app.callback(
+  Output("stack-store", "data", allow_duplicate=True),
+  Output("logs", "value", allow_duplicate=True),
+  Input("clear-btn", "n_clicks"),
+  State("logs", "value"),
+  prevent_initial_call=True
+)
+def clear_stack(clear_clicks, logs):
+  log = format_log("Cleared stack", type="info")
+  return [], append_log(logs, log)
 
 @app.callback(
   Output("flair", "children"),
