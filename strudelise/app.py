@@ -9,7 +9,6 @@ import dash
 from dash import dcc, html, Input, Output, State, ctx, clientside_callback, ClientsideFunction
 import dash_bootstrap_components as dbc
 
-
 # === Track settings checklist ===
 # [x] Dataset path
 # [x] Number of files used
@@ -22,16 +21,6 @@ import dash_bootstrap_components as dbc
 # [x] Maintain tempo
 # [x] Overlay bars
 # ===
-
-FLAIRS = [
-  "♪ ♫ ♪ ♫",
-  "♫♪♫♪♫",
-  "♩ ♪ ♩ ♪ ♫ ♬",
-  "♬ (~‾▿‾)~ ♫",
-  "♪ (¬‿¬) ♫",
-  "♫ (⌐■_■) ♪"
-]
-
 
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX])
 
@@ -51,7 +40,6 @@ app.layout = dbc.Container([
   dbc.Row([
     dbc.Col([
       dbc.Row([
-        html.Span("Track Stack", className="h1 text-light text-left my-4"),
         html.Div([
           html.Span("Strudel Code", className="h4 text-light me-5 mb-0"),
           html.Span([
@@ -90,20 +78,15 @@ app.layout = dbc.Container([
           )
         ], className="crt")
       ])
-    ], width=8, className="mx-5"),
+    ], width=6, className="my-5"),
     
     
-    #=== TRACK CONFIG COLUMN ===
-    
+    #=== MODEL CONFIG COLUMN ===
     dbc.Col([
       dbc.Card([
         dbc.Row([
-          # Heading TRACK CONFIG
-          html.Span(id="flair", className="h1 my-4"),
-          html.Span("Track Config", className="h4 text-light"),
-        ], className="bg-black"),
-        dbc.Row([
           # Configs
+          html.Span("Model Config", className="h4 text-light"),
           dbc.Accordion([
             dbc.AccordionItem([
               dbc.Label("Path", className="roboto-font text-light"),
@@ -121,7 +104,7 @@ app.layout = dbc.Container([
                 className="dropdown mb-3"
               ),
               
-              dbc.Button("Upload MIDI files", id="upload-dataset-btn", className="dropdown-button"),
+              dbc.Button("Upload", id="upload-dataset-btn", className="dropdown-button"),
             ], title="Dataset")
           ], start_collapsed=False, className="mb-3"),
           
@@ -157,7 +140,15 @@ app.layout = dbc.Container([
               dbc.Button("Train Model", id="train-btn", className="dropdown-button"),
             ], title="Model")
           ], start_collapsed=True, className="mb-3"),
-          
+        ], className="bg-black")
+      ])
+    ], width=2, className="mx-3 my-5"),
+    
+    # --- TRACK SETTINGS COL ---
+    dbc.Col([
+      dbc.Card([
+        html.Span("Track Config", className="h4 text-light"),
+        dbc.Row([
           dbc.Accordion([
             dbc.AccordionItem([
               dbc.Label("Number of bars"),
@@ -223,14 +214,13 @@ app.layout = dbc.Container([
                 className="mb-3 flex"
               ),
             ], title="Track settings")
-          ], start_collapsed=True, className="mb-3"),
+          ], start_collapsed=False, className="mb-3"),
           
-          dbc.Button("Generate Track", id="generate-btn", className="dropdown")
-
-        ], className="bg-black")
-      ])
-    ], width=3, className="bg-black ms-auto mx-5"),
-  ], className="flex-nowrap justify-content-center", style={"width": "90%"}),
+          dbc.Button("Generate Track", id="generate-btn", className="dropdown-button m-auto", style={"width": "95%"})
+        ])
+      ], className="bg-black")
+    ], width=3, className="bg-black my-5")
+  ], className="flex-nowrap justify-content-center", style={"width": "100%"}),
   
   dcc.Store(id="stack-store", data=[]),
   dcc.Store(id="strudel-pattern-store", data=[]),
