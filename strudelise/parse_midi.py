@@ -29,54 +29,51 @@ def midi_to_note(n):
   
   return f"{NOTES[n % 12]}{octave}"
 
-def parse_midi(path, style="all"):
+def track_notes(track, instrument_group="all"):
+  notes = []
+  channel_programs = {}  # Track program for each channel
+  
+  for msg in track:
+    if msg.type == 'program_change':
+      channel_programs[msg.channel] = msg.program
+    
+    if msg.type == 'note_on' and msg.velocity > 0:
+      program = channel_programs.get(msg.channel, 0)  # Default to 0
+      
+      # Percussion reserved for channel 9
+      if instrument_group == "drum":
+        if msg.channel == 9:
+          notes.append(DRUM_MAP.get(msg.note, "~"))
+          
+      elif instrument_group == "piano":
+        if 0 <= program <= 7:
+          notes.append(midi_to_note(msg.note))
+          
+      elif instrument_group == "bass":
+        if 32 <= program <= 39:
+          notes.append(midi_to_note(msg.note))
+      
+      else:
+        notes.append(midi_to_note(msg.note))
+  
+  return notes
+
+def parse_midi(path, instrument_group="all"):
   
   mid = mido.MidiFile(path)
-  sequences = []
-  
-  def track_notes(track):
-    notes = []
-    channel_programs = {}  # Track program for each channel
-    
-    for msg in track:
-      if msg.type == 'program_change':
-        channel_programs[msg.channel] = msg.program
-      
-      if msg.type == 'note_on' and msg.velocity > 0:
-        program = channel_programs.get(msg.channel, 0)  # Default to 0
-        
-        
-        # Percussion reserved for channel 9
-        if style == "drum":
-          if msg.channel == 9:
-            notes.append(DRUM_MAP.get(msg.note, "~"))
-            
-        elif style == "piano":
-          if 0 <= program <= 7:
-            notes.append(midi_to_note(msg.note))
-            
-        elif style == "bass":
-          if 32 <= program <= 39:
-            notes.append(midi_to_note(msg.note))
-        
-        else:
-          notes.append(midi_to_note(msg.note))
-    
-    return notes
-        
-  all_tracks = [track_notes(t) for t in mid.tracks]
+  all_tracks = [track_notes(t, instrument_group) for t in mid.tracks]
   
   return all_tracks
 
-def get_sequences(midi_files, style):
+def get_sequences(midi_files, instrument_group):
   sequences = []
   errors = 0
   for file in midi_files:
     try:
-        tracks = parse_midi(file, style=style)
-        flattened = [note for track in tracks for note in track]
-        if flattened:
-            sequences.append(flattened)
+      tracks = parse_midi(file, instrument_group=instrument_group)
+      flattened = [note for track in tracks for note in track]
+      if flattened:
+          sequences.append(flattened)
     except Exception:
         errors += 1
   
