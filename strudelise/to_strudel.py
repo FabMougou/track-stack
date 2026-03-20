@@ -1,8 +1,6 @@
 import numpy as np
 
-def _maintain_tempo(bars):
-  return [f"{bar}{'@' + str(len(bar))}" for bar in bars]
-
+# [REFERENCE 8]
 def adjust_instrument_group(strudel_sequence, instrument_group):
   if instrument_group == "piano":
     strudel_sequence = f'note("{strudel_sequence}").sound("piano")'
@@ -31,26 +29,18 @@ def apply_speed(strudel_sequence, min_speed, max_speed):
   
   return strudel_sequence
 
-def apply_bpm(strudel_sequence, bpm):
-  if bpm == 120:
+def apply_cpm(strudel_sequence, cpm):
+  if cpm == 30:
     return strudel_sequence
   else:
-    return strudel_sequence + f".cpm({bpm})"
+    return strudel_sequence + f".cpm({cpm})"
   
-def to_strudel(bars, bpm, min_delay, max_delay, min_speed, max_speed, maintain_tempo, overlay_bars, instrument_group):
+def to_strudel(bars, cpm, min_delay, max_delay, min_speed, max_speed, overlay_bars, instrument_group):
   
-  # Join notes in each bar and adjust tempo if mainain_tempo
-  # formatted_bars = [f"[{' '.join(bar)}]" for bar in bars]
+  # [REFERENCE 6]
+  formatted_bars = [f"[{' '.join(bar)}]" for bar in bars]
   
-  formatted_bars = [
-    f"[{' '.join(bar)}]{'@' + str(len(bar)) if maintain_tempo else ''}"
-    for bar in bars
-  ]
-  
-  # Adjust tempo
-  # if maintain_tempo:
-  #   formatted_bars = _maintain_tempo(formatted_bars)
-  
+  # [REFERENCE 7]
   # Join bars into a strudel sequence
   if overlay_bars:
     strudel_sequence = ", ".join(formatted_bars)
@@ -61,7 +51,7 @@ def to_strudel(bars, bpm, min_delay, max_delay, min_speed, max_speed, maintain_t
   strudel_sequence = adjust_instrument_group(strudel_sequence, instrument_group)
   strudel_sequence = apply_delay(strudel_sequence, min_delay, max_delay)
   strudel_sequence = apply_speed(strudel_sequence, min_speed, max_speed)
-  strudel_sequence = apply_bpm(strudel_sequence, bpm)
+  strudel_sequence = apply_cpm(strudel_sequence, cpm)
   
   return strudel_sequence
   

@@ -43,22 +43,23 @@ DRUM_MAP = {
     59: "rd",   # Ride Cymbal 2
 }
 
-# Adapted from https://github.com/omgimanerd/markov-music/blob/master/src/markov_chain.py
 class MarkovModel():
   def __init__(self, order=2, smoothing=3, instrument_group=None):
     self.order = order
     self.smoothing = smoothing
     self.instrument_group = instrument_group
-    self.vocab = self._instrument_group_vocab(instrument_group)
+    self.vocab = self._instrument_group_vocab()
     self.starts = []
 
+    # [REFERENCE 4]
     smoothed_dist = {note: smoothing for note in self.vocab}
 
     def init_sequence_dist():
       return defaultdict(float, smoothed_dist.copy())
 
     self.counts = defaultdict(init_sequence_dist)
-    
+  
+  # [REFERENCE 3]
   def _instrument_group_vocab(self):
     if self.instrument_group == "drum":
       return sorted(set(DRUM_MAP.values()))
@@ -78,6 +79,7 @@ class MarkovModel():
   def generate(self, num_bars=1, min_length=4, max_length=4):
     melody = []
 
+    # [REFERENCE 5]
     for b in range(num_bars):
       length = random.randint(min_length, max_length)
       bar = list(random.choice(self.starts))

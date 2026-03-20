@@ -18,9 +18,8 @@ import dash_bootstrap_components as dbc
 
 # [x] Number of bars
 # [x] Bar length range
-# [x] Maintain tempo
 # [x] Overlay bars
-# [x] BPM
+# [x] cpm
 # ===
 
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX])
@@ -153,10 +152,10 @@ app.layout = dbc.Container([
           dbc.Button("Generate Track", id="generate-btn", className="dropdown-button m-auto mb-3", style={"width": "95%"}),
           dbc.Accordion([
             dbc.AccordionItem([
-              dbc.Label("BPM"),
-              dbc.Input(id="bpm", type="number",
-                value=120, 
-                min=1, max=100000,
+              dbc.Label("CPM"),
+              dbc.Input(id="cpm", type="number",
+                value=30, 
+                min=0, max=500,
                 className="dropdown mb-3"
               ),
               dbc.Label("Number of bars"),
@@ -214,7 +213,6 @@ app.layout = dbc.Container([
               dbc.Checklist(
                 id="flags",
                 options=[
-                  {"label": " Maintain Tempo", "value": "maintain_tempo"},
                   {"label": " Overlay Bars", "value": "overlay_bars"},
                 ],
                 value=[],
@@ -321,7 +319,7 @@ def train_model(train_clicks, instrument_group, order, smoothing, midi_files, lo
   Input("generate-btn", "n_clicks"),
   State("stack-store", "data"),
   State("model-store", "data"),
-  State("bpm", "value"),
+  State("cpm", "value"),
   State("num-bars", "value"),
   State("min-length", "value"),
   State("max-length", "value"),
@@ -333,12 +331,12 @@ def train_model(train_clicks, instrument_group, order, smoothing, midi_files, lo
   State("logs", "value"),
   prevent_initial_call = True
 )
-def generate_track(generate_clicks, stack, model_data, bpm, num_bars, min_length, max_length, min_delay, max_delay, min_speed, max_speed, flags, logs):
+def generate_track(generate_clicks, stack, model_data, cpm, num_bars, min_length, max_length, min_delay, max_delay, min_speed, max_speed, flags, logs):
     if not model_data:
       log = format_log(f"No model trained", type="error")
       return stack, append_log(logs, log), ""
     
-    bpm = int(bpm)
+    cpm = float(cpm)
     num_bars = int(num_bars)
     min_length = int(min_length)
     max_length = int(max_length)
@@ -346,7 +344,6 @@ def generate_track(generate_clicks, stack, model_data, bpm, num_bars, min_length
     max_delay = float(max_delay)
     min_speed = float(min_speed)
     max_speed = float(max_speed)
-    maintain_tempo = "maintain_tempo" in flags
     overlay_bars = "overlay_bars" in flags
     
     model = MarkovModel.from_dict(model_data)
@@ -365,7 +362,7 @@ def generate_track(generate_clicks, stack, model_data, bpm, num_bars, min_length
       log = format_log("Generation failed", type="error")
       return stack, append_log(log, logs), ""
     
-    strudel_sequence = to_strudel(bars, bpm, min_delay, max_delay, min_speed, max_speed, maintain_tempo, overlay_bars, model.instrument_group)
+    strudel_sequence = to_strudel(bars, cpm, min_delay, max_delay, min_speed, max_speed, overlay_bars, model.instrument_group)
     log = format_log(f"Generated track", type="info")
     
     stack += [strudel_sequence]
@@ -443,5 +440,5 @@ clientside_callback(
 # ---
 
 if __name__ == "__main__":
-  app.run(debug=True)
+  app.run(debug=False)
   

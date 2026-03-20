@@ -22,6 +22,7 @@ DRUM_MAP = {
     59: "rd",   # Ride Cymbal 2
 }
 
+# [REFERENCE 2]
 def midi_to_note(n):
   # Clipping to match strudel's octaves 1-8
   octave = max(1, min(8, n // 12))
@@ -29,6 +30,7 @@ def midi_to_note(n):
   
   return f"{NOTES[n % 12]}{octave}"
 
+# [REFERENCE 1]
 def track_notes(track, instrument_group="all"):
   notes = []
   channel_programs = {}  # Track program for each channel
@@ -38,17 +40,19 @@ def track_notes(track, instrument_group="all"):
       channel_programs[msg.channel] = msg.program
     
     if msg.type == 'note_on' and msg.velocity > 0:
-      program = channel_programs.get(msg.channel, 0)  # Default to 0
+      program = channel_programs.get(msg.channel, 0)
       
       # Percussion reserved for channel 9
       if instrument_group == "drum":
         if msg.channel == 9:
           notes.append(DRUM_MAP.get(msg.note, "~"))
-          
+      
+      # Piano reserved for programs 0 - 7
       elif instrument_group == "piano":
         if 0 <= program <= 7:
           notes.append(midi_to_note(msg.note))
-          
+      
+      # Bass reserved for programs 32 - 39
       elif instrument_group == "bass":
         if 32 <= program <= 39:
           notes.append(midi_to_note(msg.note))
@@ -60,8 +64,8 @@ def track_notes(track, instrument_group="all"):
 
 def parse_midi(path, instrument_group="all"):
   
-  mid = mido.MidiFile(path)
-  all_tracks = [track_notes(t, instrument_group) for t in mid.tracks]
+  midi = mido.MidiFile(path)
+  all_tracks = [track_notes(t, instrument_group) for t in midi.tracks]
   
   return all_tracks
 
