@@ -1,9 +1,7 @@
-import argparse
 from pathlib import Path
 from parse_midi import get_sequences
 from markov_model import MarkovModel
 from to_strudel import to_strudel
-import random
 
 import dash
 from dash import dcc, html, Input, Output, State, ctx, clientside_callback, ClientsideFunction
@@ -126,14 +124,14 @@ app.layout = dbc.Container([
               dbc.Label("Order", className="roboto-font text-light"),
               dbc.Input(id="order", type="number",
                 value=2,
-                min=1, max=25,
+                min=1, max=50,
                 className="dropdown mb-3"
               ),
               
-              dbc.Label("Smoothing", className="roboto-font text-light"),
-              dbc.Input(id="smoothing", type="number",
-                value=0,
-                min=1, max=1000000,
+              dbc.Label("Discount", className="roboto-font text-light"),
+              dbc.Input(id="discount", type="number",
+                value=0.75,
+                min=0, max=10000,
                 className="dropdown mb-3"
               ),
               
@@ -189,7 +187,7 @@ app.layout = dbc.Container([
                 ),
                 html.Span("to", className="text-center justify-content-center align-", style={"width":"20%"}),
                 dbc.Input(id="max-delay", type="number",
-                  value=1,
+                  value=0,
                   min=0, max=32, step=0.1,
                   className="dropdown mb-3 third"
                 ),
@@ -216,7 +214,6 @@ app.layout = dbc.Container([
                   {"label": " Overlay Bars", "value": "overlay_bars"},
                 ],
                 value=[],
-                # switch=True,
                 className="mb-3 flex"
               ),
             ], title="Track settings")
@@ -284,12 +281,15 @@ def upload_midi_files(upload_clicks, path, num_files, logs):
   Input("train-btn", "n_clicks"),
   State("instrument-class", "value"),
   State("order", "value"),
-  State("smoothing", "value"),
+  State("discount", "value"),
   State("midi-store", "data"),
   State("logs", "value"),
   prevent_initial_call=True
 )
-def train_model(train_clicks, instrument_group, order, smoothing, midi_files, logs):
+def train_model(train_clicks, instrument_group, order, discount, midi_files, logs):
+  order = int(order)
+  discount = float(discount)
+  
   if not midi_files:
     log = format_log(f"No MIDI files loaded", type="error")
     return None, append_log(logs, log), ""
@@ -305,7 +305,7 @@ def train_model(train_clicks, instrument_group, order, smoothing, midi_files, lo
       log = format_log(f"No sequences found for {instrument_group}", type="error")
       return None, append_log(logs, log), ""
     
-    model = MarkovModel(order=int(order), smoothing=smoothing, instrument_group=instrument_group)
+    model = MarkovModel(order=int(order), discount=discount, instrument_group=instrument_group)
     model.train(sequences)
 
     log = format_log(f"Trained model with {len(sequences)} sequences", type="info")
@@ -440,5 +440,5 @@ clientside_callback(
 # ---
 
 if __name__ == "__main__":
-  app.run(debug=False)
+  app.run(debug=True)
   

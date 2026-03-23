@@ -1,7 +1,9 @@
 import numpy as np
 import random
-from collections import defaultdict, namedtuple
+from collections import defaultdict, Counter
 from itertools import combinations
+import nltk
+import math
 import mido
 
 
@@ -15,6 +17,7 @@ import mido
 def add_octaves_to_notes(notes, to=8):
   new_notes = []
   for note in notes:
+    new_notes.append(note)
     for i in range(2, to+1):
       new_notes.append(note + str(i))
 
@@ -41,24 +44,17 @@ DRUM_MAP = {
     51: "rd",   # Ride Cymbal 1
     57: "cr",   # Crash Cymbal 2
     59: "rd",   # Ride Cymbal 2
+    "rest_placeholder": "~"
 }
 
+# Kneser-Ney Model adapted from https://github.com/smilli/kneser-ney/blob/master/kneser_ney.py
 class MarkovModel():
-  def __init__(self, order=2, smoothing=3, instrument_group=None):
+  def __init__(self, order=2, discount=0.75, instrument_group="all"):
     self.order = order
-    self.smoothing = smoothing
+    self.discount = discount
     self.instrument_group = instrument_group
     self.vocab = self._instrument_group_vocab()
-    self.starts = []
-
-    # [REFERENCE 4]
-    smoothed_dist = {note: smoothing for note in self.vocab}
-
-    def init_sequence_dist():
-      return defaultdict(float, smoothed_dist.copy())
-
-    self.counts = defaultdict(init_sequence_dist)
-  
+    
   # [REFERENCE 3]
   def _instrument_group_vocab(self):
     if self.instrument_group == "drum":
@@ -68,39 +64,115 @@ class MarkovModel():
     else:
       return NOTES
     
+  
   def train(self, sequences):
+    self.starts = self._get_starts(sequences)
+    kgram_counts = [self._get_kgram_count(sequences, k) for k in range(self.order + 1, 0, -1)]
+    self.probs = self._calc_probs(kgram_counts)
+  
+  def _get_starts(self, sequences):
+    starts = []
     for seq in sequences:
       if len(seq) > self.order:
-        self.starts.append(tuple(seq[:self.order]))
+        starts.append(tuple(seq[:self.order]))
+    
+    return starts
+  
+  def _get_kgram_count(self, sequences, k):
+    kgram_count = Counter()
+    for seq in sequences:
+      kgram_count.update(nltk.ngrams(seq, k))
       
-      for i in range(len(seq) - self.order):
-        self.counts[tuple(seq[i:i+self.order])][seq[i+self.order]] += 1
+    return kgram_count
+  
+  def _calc_probs(self, orders):
+    backoffs = []
+    for order in orders[:-1]:
+      backoff = self._calc_order_backoff_probs(order)
+      backoffs.append(backoff)
+    
+    # Unigrams excluded from loop as they have no prefix
+    orders[-1] = self._calc_unigram_probs(orders[-1])
+    backoffs.append(defaultdict(int))
+    self._interpolate(orders, backoffs)
+    return orders
+  
+  def _calc_unigram_probs(self, unigrams):
+    sum_vals = sum(v for v in unigrams.values())
+    unigrams = {k: v/sum_vals for k, v in unigrams.items()}
+    return unigrams
+     
+  def _calc_order_backoff_probs(self, order):
+    prefix_sums = defaultdict(int)
+    backoffs = defaultdict(int)
+    for kgram in order.keys():
+      prefix = kgram[:-1]
+      count = order[kgram]
+      prefix_sums[prefix] += count
+      backoffs[prefix] += self.discount
+    
+    for kgram in order.keys():
+      order[kgram] = max(order[kgram] - self.discount, 1e-8)
+      
+    # Convert counts to probabilities
+    for kgram in order.keys():
+      prefix = kgram[:-1]
+      order[kgram] = order[kgram]/prefix_sums[prefix]
+    
+    for prefix in backoffs.keys():
+      backoffs[prefix] = backoffs[prefix]/prefix_sums[prefix]
+    
+    return backoffs
+  
+  def _interpolate(self, orders, backoffs):
+    for last_order, order, backoff in zip(orders, orders[:-1], backoffs[:-1]):
+      for kgram in order.keys():
+        prefix, suffix = kgram[:-1], kgram[1:]
+        
+        last_order_prob = last_order.get(suffix, 1e-8)
+        lambd = backoff.get(prefix, 1e-8)
+        order[kgram] = order[kgram] + last_order_prob * lambd
         
   def generate(self, num_bars=1, min_length=4, max_length=4):
     melody = []
-
+    
     # [REFERENCE 5]
     for b in range(num_bars):
       length = random.randint(min_length, max_length)
       bar = list(random.choice(self.starts))
-      for _ in range(length - self.order):
-        state = tuple(bar[-self.order:])
-        dist_counts = self.counts[state]
-        
-        notes, weights = zip(*dist_counts.items())
-        bar.append(random.choices(notes, weights=weights, k=1)[0])
       
+      for _ in range(length - self.order):
+        context = tuple(bar[-self.order:])
+        bar.append(self._generate_next(context))
+        
       melody.append(bar)
     return melody
-
+  
+  def _generate_next(self, context):
+    tokens = list(self.vocab)
+    weights = [self._prob(context, token) for token in tokens]
+    return random.choices(tokens, weights=weights, k=1)[0]
+    
+  def _prob(self, context, token):
+    for i, order in enumerate(self.probs):
+      kgram = context[i:] + (token,)
+      if kgram in order:
+        return order[kgram]
+    
+    # fallback to unigrams
+    return self.probs[-1].get((token,), 1e-8)
+  
   # --- to_dict and from_dict generated by Claude Sonnet 4.6 ---
   def to_dict(self):
       return {
           "order": self.order,
-          "smoothing": self.smoothing,
-          "counts": {str(k): dict(v) for k, v in self.counts.items()},
-          "starts": [list(s) for s in self.starts],  # tuples → lists
-          "instrument_group": self.instrument_group
+          "discount": self.discount,
+          "instrument_group": self.instrument_group,
+          "starts": [list(s) for s in self.starts],
+          "probs": [
+            {str(k): v for k, v in order.items()}
+            for order in self.probs
+          ],
       }
 
   @classmethod
@@ -109,15 +181,14 @@ class MarkovModel():
       
       model = cls(
         order=data["order"],
-        smoothing=data["smoothing"],
+        discount=data["discount"],
         instrument_group=data["instrument_group"],
       )
       
-      for k, v in data["counts"].items():
-        state = ast.literal_eval(k)
-        model.counts[state].update({tok: float(cnt) for tok, cnt in v.items()})
-        
-      model.starts = [tuple(s) for s in data["starts"]]  # lists → tuples
+      model.starts = [tuple(s) for s in data["starts"]]
+      model.probs = [
+        {ast.literal_eval(k): v for k, v in order.items()}
+        for order in data["probs"]
+      ]
       return model
   # ---
-        
