@@ -1,0 +1,1 @@
+Claude Sonnet 4.6 was used for generating serialization and deserialization methods in the MM for compatibility with Plotly Dash [markov_model.py:57], generating the method to calculate perplexity of the MM [evaluation.py:8], and for generating minor styling of accordion component in the UI [assets/style.css:50].
