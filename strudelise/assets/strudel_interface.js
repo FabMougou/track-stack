@@ -1,4 +1,3 @@
-// [REFERENCE 10]
 (function() {
   const script = document.createElement('script');
   script.src = 'https://unpkg.com/@strudel/web@latest';

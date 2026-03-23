@@ -22,7 +22,6 @@ DRUM_MAP = {
     59: "rd",   # Ride Cymbal 2
 }
 
-# [REFERENCE 2]
 def midi_to_note(n):
   # Clipping to match strudel's octaves 1-8
   octave = max(1, min(8, n // 12))
@@ -30,7 +29,6 @@ def midi_to_note(n):
   
   return f"{NOTES[n % 12]}{octave}"
 
-# [REFERENCE 1]
 def track_notes(track, instrument_group="all"):
   notes = []
   channel_programs = {}  # Track program for each channel

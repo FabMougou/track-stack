@@ -47,7 +47,6 @@ class MarkovModel():
     self.instrument_group = instrument_group
     self.vocab = self._instrument_group_vocab()
     
-  # [REFERENCE 3]
   def _instrument_group_vocab(self):
     if self.instrument_group == "drum":
       return sorted(set(DRUM_MAP.values()))
@@ -125,13 +124,11 @@ class MarkovModel():
         
         prev_order_prob = prev_order.get(suffix, 1e-8)
         lambd = backoff.get(prefix, 1e-8)
-        # [REFERENCE 11]
         order[kgram] = order[kgram] + lambd * prev_order_prob
 
   def generate(self, num_bars=1, min_length=4, max_length=4):
     melody = []
 
-    # [REFERENCE 5]
     for b in range(num_bars):
       length = random.randint(min_length, max_length)
       bar = list(random.choice(self.starts))

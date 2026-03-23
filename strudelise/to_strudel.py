@@ -1,6 +1,5 @@
 import numpy as np
 
-# [REFERENCE 8]
 def adjust_instrument_group(strudel_sequence, instrument_group):
   if instrument_group == "piano":
     strudel_sequence = f'note("{strudel_sequence}").sound("piano")'
@@ -37,11 +36,10 @@ def apply_cpm(strudel_sequence, cpm):
   
 def to_strudel(bars, cpm, min_delay, max_delay, min_speed, max_speed, overlay_bars, instrument_group):
 
-  # [REFERENCE 6]
+  # Whitespace-separate tokens in each bar, and wrap it in []
   formatted_bars = [f"[{' '.join(bar)}]" for bar in bars]
   
-  # [REFERENCE 7]
-  # Join bars into a strudel sequence
+  # Join bars with comma if overlayed, or whitespace and wrap in <> if sequential
   if overlay_bars:
     strudel_sequence = ", ".join(formatted_bars)
   else:
@@ -49,6 +47,7 @@ def to_strudel(bars, cpm, min_delay, max_delay, min_speed, max_speed, overlay_ba
 
   # Add instrument semantics based on instrument_group to strudel sequence
   strudel_sequence = adjust_instrument_group(strudel_sequence, instrument_group)
+  #Add delay, speed and cpm transforms to strudel sequence
   strudel_sequence = apply_delay(strudel_sequence, min_delay, max_delay)
   strudel_sequence = apply_speed(strudel_sequence, min_speed, max_speed)
   strudel_sequence = apply_cpm(strudel_sequence, cpm)

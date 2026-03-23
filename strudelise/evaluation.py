@@ -41,7 +41,6 @@ train_set, test_set = midi_files[:train_size], midi_files[train_size:train_size 
 print(f"Size of training corpus: {len(train_set)}")
 print(f"Size of testing corpus: {len(test_set)}")
 
-
 orders = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 discounts = [0.5, 0.75, 0.9]
 instrument_groups = ["piano", "drum", "bass", "all"]
@@ -67,10 +66,12 @@ print("Order Perplexities:", order_perplexities)
 # Plot effect of discount on perplexity for each instrument group. order fixed to 3
 discount_perplexities = {}
 print("Gathering perplexities for variable discount")
-for instrument in instrument_groups:
+for i, instrument in enumerate(instrument_groups):
   discount_perps = []
   for d in discounts:
     model = MarkovModel(order=3, discount=d, instrument_group=instrument)
+    train_sequences, _ = get_sequences(train_set, instrument)
+    test_sequences, _ = get_sequences(test_set, instrument)
     model.train(train_sequences)
     perp = perplexity(model, test_sequences)
     discount_perps.append(perp)
@@ -102,6 +103,6 @@ plt.xlabel("Discount")
 plt.ylabel("Perplexity")
 plt.xticks(discounts)
 plt.title("Discount vs Perplexity")
-plt.legend()
+plt.legend(loc="")
 plt.tight_layout()
 plt.show()

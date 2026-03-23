@@ -10,3 +10,4 @@ datasets/
 *.pyc
 *.tar.gz
 *.excalidraw
+*.mov

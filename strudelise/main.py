@@ -351,7 +351,7 @@ def generate_track(generate_clicks, stack, model_data, cpm, num_bars, min_length
     
     if min_length < model.order:
       log = format_log("Generation failed. Check order <= min_length", type="error")
-      return stack, append_log(log, logs), ""
+      return stack, append_log(logs, log), ""
     
     bars = model.generate(
       num_bars = num_bars,
@@ -361,7 +361,7 @@ def generate_track(generate_clicks, stack, model_data, cpm, num_bars, min_length
     
     if bars is None:
       log = format_log("Generation failed", type="error")
-      return stack, append_log(log, logs), ""
+      return stack, append_log(logs, log), ""
     
     strudel_sequence = to_strudel(bars, cpm, min_delay, max_delay, min_speed, max_speed, overlay_bars, model.instrument_group)
     log = format_log(f"Generated track", type="info")
