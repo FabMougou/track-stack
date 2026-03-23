@@ -131,7 +131,7 @@ app.layout = dbc.Container([
               dbc.Label("Discount", className="roboto-font text-light"),
               dbc.Input(id="discount", type="number",
                 value=0.75,
-                min=0, max=10000,
+                min=0, max=1,
                 className="dropdown mb-3"
               ),
               
