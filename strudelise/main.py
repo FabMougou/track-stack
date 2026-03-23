@@ -2,7 +2,6 @@ from pathlib import Path
 from parse_midi import get_sequences
 from markov_model import MarkovModel
 from to_strudel import to_strudel
-
 import dash
 from dash import dcc, html, Input, Output, State, ctx, clientside_callback, ClientsideFunction
 import dash_bootstrap_components as dbc
@@ -21,6 +20,7 @@ import dash_bootstrap_components as dbc
 # ===
 
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX])
+app.title = "Track Stack"
 
 app.layout = dbc.Container([
   # Loading spinner
@@ -31,7 +31,6 @@ app.layout = dbc.Container([
     fullscreen=True,
     color="rgb(45, 55, 105)",
     delay_show=500,
-    # overlay_style={"visibility":"visible", "filter": "blur(2px)"},
     style={"background-color":"transparent", "transform":"scale(2)"}
   ),
   
@@ -97,7 +96,7 @@ app.layout = dbc.Container([
               
               dbc.Label("Number of files", className="roboto-font text-light"),
               dbc.Input(id="num-files", type="number",
-                value=10,
+                value=100,
                 min=1, 
                 className="dropdown mb-3"
               ),
@@ -197,13 +196,13 @@ app.layout = dbc.Container([
               dbc.Row([
                 dbc.Input(id="min-speed", type="number",
                   value=1,
-                  min=-1000, max=1000, step=0.1,
+                  min=-32, max=32, step=0.1,
                   className="dropdown mb-3 third"
                 ),
                 html.Span("to", className="text-center justify-content-center align-", style={"width":"20%"}),
                 dbc.Input(id="max-speed", type="number",
                   value=1,
-                  min=-1000, max=1000, step=0.1,
+                  min=-32, max=32, step=0.1,
                   className="dropdown mb-3 third"
                 ),
               ], className="d-flex justify-content-center align-items-center"),
@@ -298,7 +297,6 @@ def train_model(train_clicks, instrument_group, order, discount, midi_files, log
   
   if triggered == "train-btn":
     order = int(order)
-    
     sequences, errors = get_sequences(midi_files, instrument_group)
     
     if not sequences:
@@ -308,7 +306,7 @@ def train_model(train_clicks, instrument_group, order, discount, midi_files, log
     model = MarkovModel(order=int(order), discount=discount, instrument_group=instrument_group)
     model.train(sequences)
 
-    log = format_log(f"Trained model with {len(sequences)} sequences", type="info")
+    log = format_log(f"Trained model with {len(sequences)} sequences ({errors} errors)", type="info")
   return model.to_dict(), append_log(logs, log), ""
 
 
@@ -336,10 +334,13 @@ def generate_track(generate_clicks, stack, model_data, cpm, num_bars, min_length
       log = format_log(f"No model trained", type="error")
       return stack, append_log(logs, log), ""
     
-    cpm = float(cpm)
+    # Bar generation parameters
     num_bars = int(num_bars)
     min_length = int(min_length)
     max_length = int(max_length)
+    
+    # Strudel pattern construction parameters
+    cpm = float(cpm)
     min_delay = float(min_delay)
     max_delay = float(max_delay)
     min_speed = float(min_speed)

@@ -1,23 +1,15 @@
 import numpy as np
 import random
 from collections import defaultdict, Counter
-from itertools import combinations
 import nltk
-import math
-import mido
-
-
-# Improvements to markov model
-# [ ] Temperature
-# [x] Smoothing (add small epsilon to all counts)
-# Need to get all possible combinations of order x notes/sounds
-# [ ] Add rest token
-# [ ] Repetition penalty (force restart of loop using new start state?)
 
 def add_octaves_to_notes(notes, to=8):
+  # Add octaves to notes to fill out vocab
+  # Note strudel's octave range is 1-8
   new_notes = []
   for note in notes:
     new_notes.append(note)
+    # octave 1 is just the standard note: a, a2, a3, ..., a8
     for i in range(2, to+1):
       new_notes.append(note + str(i))
 
@@ -63,7 +55,6 @@ class MarkovModel():
       return BASS_NOTES
     else:
       return NOTES
-    
   
   def train(self, sequences):
     self.starts = self._get_starts(sequences)
@@ -75,22 +66,22 @@ class MarkovModel():
     for seq in sequences:
       if len(seq) > self.order:
         starts.append(tuple(seq[:self.order]))
-    
+
     return starts
-  
+
   def _get_kgram_count(self, sequences, k):
     kgram_count = Counter()
     for seq in sequences:
       kgram_count.update(nltk.ngrams(seq, k))
-      
+
     return kgram_count
-  
+
   def _calc_probs(self, orders):
     backoffs = []
     for order in orders[:-1]:
       backoff = self._calc_order_backoff_probs(order)
       backoffs.append(backoff)
-    
+
     # Unigrams excluded from loop as they have no prefix
     orders[-1] = self._calc_unigram_probs(orders[-1])
     backoffs.append(defaultdict(int))
@@ -111,6 +102,7 @@ class MarkovModel():
       prefix_sums[prefix] += count
       backoffs[prefix] += self.discount
     
+    # Remove discount from counts
     for kgram in order.keys():
       order[kgram] = max(order[kgram] - self.discount, 1e-8)
       
@@ -125,6 +117,7 @@ class MarkovModel():
     return backoffs
   
   def _interpolate(self, orders_counts, backoffs):
+    # Interpolate and redistribute substracted discount across lower orders
     for prev_order, order, backoff in zip(
       reversed(orders_counts), reversed(orders_counts[:-1]), reversed(backoffs[:-1])):
       for kgram in order.keys():

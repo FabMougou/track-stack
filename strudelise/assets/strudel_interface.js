@@ -7,8 +7,9 @@
 
     await initStrudel({
       prebake: () => Promise.all([
-        samples(dough_samples + 'piano.json'),               // Piano sounds
-        samples(dough_samples + 'EmuSP12.json'),               // Drum sounds
+        samples(dough_samples + 'piano.json'), // Piano sounds
+        samples(dough_samples + 'EmuSP12.json'),// Drum sounds
+        // No need for bass sound 'sine', comes with Strudel web package
       ])
     });
 

@@ -14,16 +14,16 @@ def adjust_instrument_group(strudel_sequence, instrument_group):
 def apply_delay(strudel_sequence, min_delay, max_delay):
   if min_delay == max_delay == 0:
     return strudel_sequence
-  
+
   delay = "{:.2f}".format(np.random.uniform(min_delay, max_delay))
   strudel_sequence += f".delay({delay})" 
-  
+
   return strudel_sequence
 
 def apply_speed(strudel_sequence, min_speed, max_speed):
   if min_speed == max_speed == 1:
     return strudel_sequence
-  
+
   speed = "{:.2f}".format(np.random.uniform(min_speed, max_speed))
   strudel_sequence += f".speed({speed})" 
   
@@ -32,11 +32,11 @@ def apply_speed(strudel_sequence, min_speed, max_speed):
 def apply_cpm(strudel_sequence, cpm):
   if cpm == 30:
     return strudel_sequence
-  else:
-    return strudel_sequence + f".cpm({cpm})"
+  
+  return strudel_sequence + f".cpm({cpm})"
   
 def to_strudel(bars, cpm, min_delay, max_delay, min_speed, max_speed, overlay_bars, instrument_group):
-  
+
   # [REFERENCE 6]
   formatted_bars = [f"[{' '.join(bar)}]" for bar in bars]
   
@@ -47,7 +47,7 @@ def to_strudel(bars, cpm, min_delay, max_delay, min_speed, max_speed, overlay_ba
   else:
     strudel_sequence = f"<{' '.join(formatted_bars)}>"
 
-  # Add sound based on instrument_group to strudel sequence
+  # Add instrument semantics based on instrument_group to strudel sequence
   strudel_sequence = adjust_instrument_group(strudel_sequence, instrument_group)
   strudel_sequence = apply_delay(strudel_sequence, min_delay, max_delay)
   strudel_sequence = apply_speed(strudel_sequence, min_speed, max_speed)

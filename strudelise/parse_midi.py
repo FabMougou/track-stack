@@ -36,9 +36,11 @@ def track_notes(track, instrument_group="all"):
   channel_programs = {}  # Track program for each channel
   
   for msg in track:
+    # Make note of program change
     if msg.type == 'program_change':
       channel_programs[msg.channel] = msg.program
     
+    # Only process note_on events
     if msg.type == 'note_on' and msg.velocity > 0:
       program = channel_programs.get(msg.channel, 0)
       
@@ -56,14 +58,14 @@ def track_notes(track, instrument_group="all"):
       elif instrument_group == "bass":
         if 32 <= program <= 39:
           notes.append(midi_to_note(msg.note))
-      
+          
+      # No filtering otherwise
       else:
         notes.append(midi_to_note(msg.note))
   
   return notes
 
 def parse_midi(path, instrument_group="all"):
-  
   midi = mido.MidiFile(path)
   all_tracks = [track_notes(t, instrument_group) for t in midi.tracks]
   
@@ -75,10 +77,11 @@ def get_sequences(midi_files, instrument_group):
   for file in midi_files:
     try:
       tracks = parse_midi(file, instrument_group=instrument_group)
+      # Flatten tracks into one sequence
       flattened = [note for track in tracks for note in track]
       if flattened:
-          sequences.append(flattened)
+        sequences.append(flattened)
     except Exception:
-        errors += 1
-  
+      errors += 1
+
   return sequences, errors
