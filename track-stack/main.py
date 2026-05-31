@@ -1,9 +1,12 @@
 from pathlib import Path
+from uuid import uuid4
 from parse_midi import get_sequences
 from markov_model import MarkovModel
 from to_strudel import to_strudel
 import dash
 from dash import dcc, html, Input, Output, State, ctx, clientside_callback, ClientsideFunction
+from dash.exceptions import PreventUpdate
+from dash.dependencies import ALL
 import dash_bootstrap_components as dbc
 
 # === Track settings checklist ===
@@ -19,7 +22,8 @@ import dash_bootstrap_components as dbc
 # [x] cpm
 # ===
 
-app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX])
+# Include Bootstrap Icons so we can use bi-eye / bi-eye-slash
+app = dash.Dash(__name__, external_stylesheets=[dbc.themes.LUX, dbc.icons.BOOTSTRAP])
 app.title = "Track Stack"
 
 app.layout = dbc.Container([
@@ -51,8 +55,8 @@ app.layout = dbc.Container([
         
         html.Div([
           dcc.Textarea(
-            placeholder="Stack is empty.",
-            readOnly=True,
+            # placeholder="Stack is empty.",
+            readOnly=False,
             id="strudel-code",
             className="crt-text"
           ),
@@ -62,6 +66,15 @@ app.layout = dbc.Container([
             html.Button("clear", id="clear-btn", className="playback-button ms-auto"),
           ], className="d-flex mt-3 px-1")
         ], className="crt p-3")
+      ], className="mb-3"),
+
+      dbc.Row([
+        html.Span("Tracks", className="h4 text-light"),
+        html.Div(
+          id="track-list",
+          className="crt p-3",
+          style={"maxHeight": "220px", "overflowY": "auto"},
+        ),
       ], className="mb-3"),
       
       dbc.Row([
@@ -74,7 +87,7 @@ app.layout = dbc.Container([
             className="mt-0 crt-text"
           )
         ], className="crt")
-      ])
+      ]),
     ], width=6, className="my-5"),
     
     
@@ -239,6 +252,29 @@ def format_log(message, type="info"):
 def append_log(logs, log):
   return logs + f"\n{log}"
 
+
+def normalize_stack(stack):
+  """Ensure stack-store is a list of {id, code, visible} dicts.
+
+  Back-compat: older runs may have stack as list[str].
+  """
+  if not stack:
+    return []
+
+  if isinstance(stack, list) and len(stack) > 0 and isinstance(stack[0], str):
+    return [{"id": str(uuid4()), "code": s, "visible": True} for s in stack]
+
+  normalized = []
+  for item in stack:
+    if not isinstance(item, dict) or "code" not in item:
+      continue
+    normalized.append({
+      "id": item.get("id", str(uuid4())),
+      "code": item["code"],
+      "visible": item.get("visible", True),
+    })
+  return normalized
+
 @app.callback(
   Output("midi-store", "data"),
   Output("model-store", "data", allow_duplicate=True),
@@ -311,7 +347,7 @@ def train_model(train_clicks, instrument_group, order, discount, midi_files, log
 
 
 @app.callback(
-  Output("stack-store", "data"),
+  Output("stack-store", "data", allow_duplicate=True),
   Output("logs", "value", allow_duplicate=True),
   Output("loading-output", "children", allow_duplicate=True),
   Input("generate-btn", "n_clicks"),
@@ -365,12 +401,13 @@ def generate_track(generate_clicks, stack, model_data, cpm, num_bars, min_length
     
     strudel_sequence = to_strudel(bars, cpm, min_delay, max_delay, min_speed, max_speed, overlay_bars, model.instrument_group)
     log = format_log(f"Generated track", type="info")
-    
-    stack += [strudel_sequence]
-    
+
+    stack = normalize_stack(stack)
+    stack.append({"id": str(uuid4()), "code": strudel_sequence, "visible": True})
+
     return stack, append_log(logs, log), ""
   
-  
+
 @app.callback(
   Output("strudel-code", "value", allow_duplicate=True),
   Output("strudel-pattern-store", "data", allow_duplicate=True),
@@ -380,10 +417,13 @@ def generate_track(generate_clicks, stack, model_data, cpm, num_bars, min_length
   prevent_initial_call=True
 )
 def display_stack(stack, logs):
-  if not stack:
+  stack = normalize_stack(stack)
+  visible_codes = [t["code"] for t in stack if t.get("visible", True)]
+
+  if not visible_codes:
     return "", "", logs
-  
-  strudel_pattern = f"stack(\n  {',\n  '.join(stack)}\n)"
+
+  strudel_pattern = f"stack(\n  {',\n  '.join(visible_codes)}\n)"
   
   log = format_log("Updated stack", type="info")
   
@@ -399,6 +439,117 @@ def display_stack(stack, logs):
 def clear_stack(clear_clicks, logs):
   log = format_log("Cleared stack", type="info")
   return [], append_log(logs, log)
+
+
+@app.callback(
+  Output("stack-store", "data", allow_duplicate=True),
+  Input("stack-store", "data"),
+  prevent_initial_call=True,
+)
+def ensure_stack_normalized(stack):
+  # Only rewrite when we detect the legacy list[str] shape.
+  if not stack:
+    raise PreventUpdate
+  if isinstance(stack, list) and len(stack) > 0 and isinstance(stack[0], str):
+    return normalize_stack(stack)
+  raise PreventUpdate
+
+
+@app.callback(
+  Output("track-list", "children"),
+  Input("stack-store", "data"),
+)
+def render_track_list(stack):
+  print(stack, "here")
+  stack = normalize_stack(stack)
+  print(stack, "here2")
+  
+  if not stack:
+    return html.Div(
+      [
+        html.Span("Stack is empty", className="crt-text"),
+      ],
+      className="crt-text"
+    )
+  rows = []
+  for i, track in enumerate(stack):
+    visible = track.get("visible", True)
+    status_class = "active-status" if visible else "inactive-status"
+    eye_icon = "bi bi-eye" if visible else "bi bi-eye-slash"
+    eye_title = "Hide track" if visible else "Show track"
+
+    rows.append(
+      html.Div(
+        [
+          html.Span("●", className=f"me-2 {status_class}"),
+          html.Span(f"Track {i + 1}", className="roboto-font text-light me-3"),
+          html.Span(
+            className="me-auto",
+          ),
+          html.Button(
+            html.I(className=eye_icon),
+            id={"type": "track-action", "action": "toggle", "id": track["id"]},
+            n_clicks=0,
+            className="playback-button me-3",
+            title=eye_title,
+            **{"aria-label": eye_title},
+          ),
+          html.Button(
+            html.I(className="bi bi-trash"),
+            id={"type": "track-action", "action": "remove", "id": track["id"]},
+            n_clicks=0,
+            className="playback-button",
+            title="Remove track",
+            **{"aria-label": "Remove track"},
+          ),
+        ],
+        className="d-flex align-items-center",
+        style={"gap": "0.5rem", "padding": "0.25rem 0"},
+      )
+    )
+
+  return rows
+
+
+@app.callback(
+  Output("stack-store", "data", allow_duplicate=True),
+  Output("logs", "value", allow_duplicate=True),
+  Input({"type": "track-action", "action": ALL, "id": ALL}, "n_clicks"),
+  State("stack-store", "data"),
+  State("logs", "value"),
+  prevent_initial_call=True,
+)
+def handle_track_actions(_clicks, stack, logs):
+  triggered = ctx.triggered_id
+  if not triggered:
+    raise PreventUpdate
+
+  stack = normalize_stack(stack)
+  track_id = triggered.get("id")
+  action = triggered.get("action")
+
+  track_index = None
+  for i, track in enumerate(stack):
+    if track_id == track.get("id"):
+      track_index = i
+      break
+
+  if action == "toggle":
+    for track in stack:
+      if track["id"] == track_id:
+        track["visible"] = not track.get("visible", True)
+        state = "shown" if track["visible"] else "hidden"
+        prefix = f"Track {track_index + 1} " if track_index is not None else "Track "
+        log = format_log(f"{prefix}{state}", type="info")
+        return stack, append_log(logs, log)
+
+  if action == "remove":
+    new_stack = [t for t in stack if t["id"] != track_id]
+    suffix = f" {track_index + 1}" if track_index is not None else ""
+    log = format_log(f"Removed track{suffix}", type="info")
+    return new_stack, append_log(logs, log)
+
+  raise PreventUpdate
 
 @app.callback(
   Output("dataset-status", "className"),
